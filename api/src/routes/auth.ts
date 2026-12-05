@@ -62,7 +62,7 @@ authRouter.post("/login", validateBody(loginSchema), async (req, res) => {
 
   res.cookie("token", token, {
     ...cookieOptions,
-    maxAge: 7 * 24 * 60 * 60 * 100
+    maxAge: 7 * 24 * 60 * 60 * 1000
   });
   res.json({
     user: { id: user.id, name: user.name, email: user.email, role: user.role }

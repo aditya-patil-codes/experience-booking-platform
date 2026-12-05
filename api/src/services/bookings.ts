@@ -57,9 +57,8 @@ export async function createBooking(
         throw new AppError(
           409,
           left > 0
-            ? `Only ${left} 
-                    seat(s) left`
-            : "This slot is solt out",
+            ? `Only ${left} seat(s) left`
+            : "This slot is sold out",
           "NOT_ENOUGH_SEATS"
         );
       }
