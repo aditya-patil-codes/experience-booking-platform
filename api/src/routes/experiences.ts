@@ -141,6 +141,17 @@ experiencesRouter.get("/", async (req, res) => {
 });
 
 
+// cities that have something bookable 
+experiencesRouter.get("/cities", async (_req,res)=>{
+  const rows = await prisma.experience.findMany({
+    where:{slots:{some:{startsAt:{gte:new Date()}}}},
+    distinct:["city"],
+    select:{city:true},
+    orderBy: {city: "asc"}
+  })
+  res.json({cities:rows.map((r)=>r.city)})
+})
+
 
 // List my own experiences (host only). Must be defined before "/:id".
 experiencesRouter.get("/mine", requireAuth, requireRole("HOST"), async (req, res) => {

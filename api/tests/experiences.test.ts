@@ -107,4 +107,23 @@ describe("experiences", () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("HAS_BOOKINGS");
   });
+
+  it("lists cities with upcoming slots, sorted and without duplicates", async () => {
+    const host = await loginAgent("HOST", "priya@example.com");
+
+    const lisbon = await createExperience(host, { city: "Lisbon" });
+    const berlin1 = await createExperience(host, { city: "Berlin" });
+    const berlin2 = await createExperience(host, { city: "Berlin" });
+    await createExperience(host, { city: "Paris" }); // no slot, so it must not appear
+
+    await addSlot(host, lisbon.id);
+    await addSlot(host, berlin1.id);
+    await addSlot(host, berlin2.id);
+
+    const res = await request(app).get("/experiences/cities");
+
+    expect(res.status).toBe(200);
+    expect(res.body.cities).toEqual(["Berlin", "Lisbon"]);
+  });
+
 });
