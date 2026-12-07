@@ -25,3 +25,22 @@ export type Slot = {
   startsAt: string;
   capacity: number;
 };
+
+export type ExperienceListItem = {
+  id: string;
+  title: string;
+  city: string;
+  priceCents: number;
+  currency: string;
+  durationMinutes: number;
+  host: { name: string };
+  slots: { startsAt: string }[]; // at most 1: the next upcoming slot
+};
+
+export type Paginated<T> = {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
