@@ -1,0 +1,17 @@
+const LOCALE = "en-GB";
+
+export function formatPrice(cents: number, currency: string) {
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency }).format(cents / 100);
+}
+
+export function formatDate(iso: string) {
+  return new Intl.DateTimeFormat(LOCALE, {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function formatDuration(minutes: number) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+}

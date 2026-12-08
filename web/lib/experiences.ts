@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import type { ExperienceListItem, Paginated } from "./types";
 
-export type ExperienceFilter = {
+export type ExperienceFilters = {
   q?: string;
   city?: string;
   minPrice?: string;
@@ -11,7 +11,7 @@ export type ExperienceFilter = {
   page?: string;
 };
 
-function toQueryString(filters: ExperienceFilter) {
+function toQueryString(filters: ExperienceFilters) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value) params.set(key, value);
@@ -19,12 +19,12 @@ function toQueryString(filters: ExperienceFilter) {
   return params.toString();
 }
 
-export function useExperience(filters: ExperienceFilter) {
+export function useExperiences(filters: ExperienceFilters) {
   return useQuery({
-    queryKey: ["experience", filters],
+    queryKey: ["experiences", filters],
     queryFn: () =>
       api<Paginated<ExperienceListItem>>(
-        `/experience?${toQueryString(filters)}`,
+        `/experiences?${toQueryString(filters)}`,
       ),
     placeholderData: keepPreviousData,
   });

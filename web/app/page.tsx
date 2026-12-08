@@ -8,10 +8,10 @@ export default function Home() {
         Book small group tours and classes from local hosts.
       </p>
       <Link
-        href="/register"
+        href="/experiences"
         className="mt-6 inline-block rounded bg-black px-4 py-2 text-white"
       >
-        Get started
+        Browse experiences
       </Link>
     </main>
   );
