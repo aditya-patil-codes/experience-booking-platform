@@ -5,6 +5,7 @@ import { AppError } from "../errors";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import type { Prisma } from "../../generated/prisma/client";
+import { seatsTakenBySlot } from "../services/bookings";
 
 export const experiencesRouter = Router();
 
@@ -164,18 +165,27 @@ experiencesRouter.get("/mine", requireAuth, requireRole("HOST"), async (req, res
 });
 
 
-// Public detail with upcoming slots
+// Public detail with upcoming slots and seats left per slot
 experiencesRouter.get("/:id", async (req, res) => {
   const id = idSchema.parse(req.params.id);
+  const now = new Date();
+
   const experience = await prisma.experience.findUnique({
     where: { id },
     include: {
       host: { select: { id: true, name: true } },
-      slots: { where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" } },
+      slots: { where: { startsAt: { gte: now } }, orderBy: { startsAt: "asc" } },
     },
   });
   if (!experience) throw new AppError(404, "Experience not found", "NOT_FOUND");
-  res.json({ experience });
+
+  const taken = await seatsTakenBySlot(experience.slots.map((s) => s.id), now);
+  const slots = experience.slots.map((s) => ({
+    ...s,
+    seatsLeft: Math.max(0, s.capacity - (taken.get(s.id) ?? 0)),
+  }));
+
+  res.json({ experience: { ...experience, slots } });
 });
 
 // Update (owner only)

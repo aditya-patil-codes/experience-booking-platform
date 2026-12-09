@@ -126,4 +126,27 @@ describe("experiences", () => {
     expect(res.body.cities).toEqual(["Berlin", "Lisbon"]);
   });
 
+  it("shows seats left per slot, ignoring expired holds", async () => {
+    const host = await loginAgent("HOST", "priya@example.com");
+    const exp = await createExperience(host);
+    const slotA = await addSlot(host, exp.id, 7, 5);
+    const slotB = await addSlot(host, exp.id, 8, 3);
+
+    const customer = await loginAgent("CUSTOMER", "rahul@example.com");
+    await customer.post("/bookings").send({ slotId: slotA.id, seats: 2 }).expect(201);
+    const old = await customer.post("/bookings").send({ slotId: slotA.id, seats: 1 }).expect(201);
+    await prisma.booking.update({
+      where: { id: old.body.booking.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const res = await request(app).get(`/experiences/${exp.id}`);
+
+    expect(res.status).toBe(200);
+    const seatsLeft = Object.fromEntries(
+      res.body.experience.slots.map((s: { id: string; seatsLeft: number }) => [s.id, s.seatsLeft])
+    );
+    expect(seatsLeft).toEqual({ [slotA.id]: 3, [slotB.id]: 3 });
+  });
+
 });

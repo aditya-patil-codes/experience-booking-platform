@@ -4,6 +4,16 @@ import type { Prisma } from "../../generated/prisma/client";
 
 export const HOLD_MINUTES = 15;
 
+// The single definition of which bookings hold seats
+function holdsSeats(now: Date): Prisma.BookingWhereInput {
+  return {
+    OR: [
+      { status: { in: ["PAID", "CONFIRMED"] } },
+      { status: "PENDING", expiresAt: { gt: now } },
+    ],
+  };
+}
+
 export async function seatsTaken(
   db: Prisma.TransactionClient,
   slotId: string,
@@ -13,13 +23,23 @@ export async function seatsTaken(
     _sum: { seats: true },
     where: {
       slotId,
-      OR: [
-        { status: { in: ["PAID", "CONFIRMED"] } },
-        { status: "PENDING", expiresAt: { gt: now } }
-      ]
+      ...holdsSeats(now)
     }
   });
   return result._sum.seats ?? 0;
+}
+
+// Seats taken for many slots in ONE query (avoids N+1).
+export async function seatsTakenBySlot(slotIds: string[], now = new Date()) {
+  if (slotIds.length === 0) return new Map<string, number>();
+
+  const rows = await prisma.booking.groupBy({
+    by: ["slotId"],
+    where: { slotId: { in: slotIds }, ...holdsSeats(now) },
+    _sum: { seats: true },
+  });
+
+  return new Map(rows.map((r) => [r.slotId, r._sum.seats ?? 0]));
 }
 
 export async function createBooking(
