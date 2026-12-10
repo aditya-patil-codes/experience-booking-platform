@@ -44,3 +44,10 @@ export type Paginated<T> = {
   total: number;
   totalPages: number;
 };
+
+export type SlotWithSeats = Slot & { seatsLeft: number };
+
+export type ExperienceDetail = Experience & {
+  host: { id: string; name: string };
+  slots: SlotWithSeats[];
+};

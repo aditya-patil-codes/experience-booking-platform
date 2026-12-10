@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import type { ExperienceListItem, Paginated } from "./types";
+import { ApiError } from "./api";
+import type { ExperienceDetail } from "./types";
 
 export type ExperienceFilters = {
   q?: string;
@@ -36,5 +38,15 @@ export function useCities() {
     queryFn: async () =>
       (await api<{ cities: string[] }>("/experiences/cities")).cities,
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useExperience(id: string) {
+  return useQuery({
+    queryKey: ["experience", id],
+    queryFn: async () =>
+      (await api<{ experience: ExperienceDetail }>(`/experiences/${id}`)).experience,
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status < 500) && failureCount < 3,
   });
 }
