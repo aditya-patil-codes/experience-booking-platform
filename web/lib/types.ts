@@ -51,3 +51,14 @@ export type ExperienceDetail = Experience & {
   host: { id: string; name: string };
   slots: SlotWithSeats[];
 };
+
+export type BookingStatus = "PENDING" | "PAID" | "CONFIRMED" | "CANCELLED" | "REFUNDED" | "EXPIRED";
+
+export type Booking = {
+  id: string;
+  slotId: string;
+  seats: number;
+  status: BookingStatus;
+  expiresAt: string | null;
+  createdAt: string;
+};

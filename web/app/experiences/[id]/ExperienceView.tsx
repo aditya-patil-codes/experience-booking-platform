@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useExperience } from "@/lib/experiences";
 import { ApiError } from "@/lib/api";
-import { formatDate, formatDuration, formatPrice } from "@/lib/format";
+import { formatDuration, formatPrice } from "@/lib/format";
+import { BookingPanel } from "./BookingPanel";
 
 export function ExperienceView() {
   const { id } = useParams<{ id: string }>();
@@ -40,30 +41,10 @@ export function ExperienceView() {
       </p>
 
       <p className="mt-6 whitespace-pre-line">{experience.description}</p>
+      <div className="mt-8">
+        <BookingPanel experienceId={experience.id} slots={experience.slots} />
+      </div>
 
-      <h2 className="mb-3 mt-8 text-xl font-semibold">Upcoming dates</h2>
-      {experience.slots.length === 0 ? (
-        <p>No upcoming dates right now.</p>
-      ) : (
-        <ul className="divide-y rounded border">
-          {experience.slots.map((slot) => (
-            <li key={slot.id} className="flex items-center justify-between p-3">
-              <span>{formatDate(slot.startsAt)}</span>
-              <span
-                className={
-                  slot.seatsLeft === 0
-                    ? "text-red-600"
-                    : slot.seatsLeft <= 3
-                      ? "text-amber-600"
-                      : "text-gray-600"
-                }
-              >
-                {slot.seatsLeft === 0 ? "Sold out" : `${slot.seatsLeft} of ${slot.capacity} seats left`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </article>
   );
 }
