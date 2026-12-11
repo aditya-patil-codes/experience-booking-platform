@@ -107,6 +107,11 @@ describe("bookings", () => {
     const res = await a.get("/bookings/mine");
     expect(res.status).toBe(200);
     expect(res.body.bookings[0].status).toBe("EXPIRED");
+    expect(res.body.bookings[0].slot.experience).toMatchObject({
+    title: "Old Town Food Walk",
+    priceCents: 4500,
+    currency: "EUR",
+    });
   });
 
   it("does not count an expired hold as taken seats", async () => {
