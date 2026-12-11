@@ -46,6 +46,9 @@ export function useLogout(){
   const qc = useQueryClient() ; 
   return useMutation({
     mutationFn : () => api("/auth/logout" , {method : "POST"}) , 
-    onSuccess: ()=> qc.setQueryData(["me"] , null)
+    onSuccess: () => {
+      qc.clear();
+      qc.setQueryData(["me"], null);
+    },
   })
 }
