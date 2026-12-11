@@ -62,3 +62,10 @@ export type Booking = {
   expiresAt: string | null;
   createdAt: string;
 };
+
+export type MyBooking = Booking & {
+  slot: {
+    startsAt: string;
+    experience: { id: string; title: string; city: string; priceCents: number; currency: string };
+  };
+};

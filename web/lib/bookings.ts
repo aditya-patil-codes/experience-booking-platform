@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
-import type { Booking } from "./types";
+import type { Booking, MyBooking } from "./types";
 
 export function useCreateBooking(experienceId: string) {
   const qc = useQueryClient();
@@ -15,6 +15,30 @@ export function useCreateBooking(experienceId: string) {
       }
     },
 
-    onSettled: () => qc.invalidateQueries({ queryKey: ["experience", experienceId] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["experience", experienceId] });
+      qc.invalidateQueries({ queryKey: ["bookings", "mine"] });
+    },
+
+  });
+}
+
+export function useMyBookings(enabled: boolean) {
+  return useQuery({
+    queryKey: ["bookings", "mine"],
+    queryFn: async () => (await api<{ bookings: MyBooking[] }>("/bookings/mine")).bookings,
+    enabled,
+  });
+}
+
+export function useCancelBooking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (bookingId: string) =>
+      api<{ booking: Booking }>(`/bookings/${bookingId}/cancel`, { method: "POST" }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["bookings", "mine"] });
+      qc.invalidateQueries({ queryKey: ["experience"] });
+    },
   });
 }
