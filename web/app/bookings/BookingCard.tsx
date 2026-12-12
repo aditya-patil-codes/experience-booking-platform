@@ -1,8 +1,13 @@
 import Link from "next/link";
 import type { BookingStatus, MyBooking } from "@/lib/types";
 import { formatDate, formatPrice } from "@/lib/format";
+import { HoldCountdown } from "./HoldCountdown";
+import { CancelButton } from "./CancelButton";
 
-const STATUS_STYLES: Record<BookingStatus, { label: string; className: string }> = {
+const STATUS_STYLES: Record<
+  BookingStatus,
+  { label: string; className: string }
+> = {
   PENDING: { label: "On hold", className: "bg-amber-100 text-amber-800" },
   PAID: { label: "Paid", className: "bg-green-100 text-green-800" },
   CONFIRMED: { label: "Confirmed", className: "bg-green-100 text-green-800" },
@@ -19,7 +24,10 @@ export function BookingCard({ booking }: { booking: MyBooking }) {
     <li className="rounded-lg border p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Link href={`/experiences/${experience.id}`} className="font-semibold hover:underline">
+          <Link
+            href={`/experiences/${experience.id}`}
+            className="font-semibold hover:underline"
+          >
             {experience.title}
           </Link>
           <p className="text-sm text-gray-600">
@@ -27,10 +35,21 @@ export function BookingCard({ booking }: { booking: MyBooking }) {
           </p>
           <p className="mt-1 text-sm">
             {booking.seats} {booking.seats === 1 ? "seat" : "seats"} ·{" "}
-            {formatPrice(experience.priceCents * booking.seats, experience.currency)}
+            {formatPrice(
+              experience.priceCents * booking.seats,
+              experience.currency,
+            )}
           </p>
+          {booking.status === "PENDING" && booking.expiresAt && (
+            <div className="mt-3 flex items-center gap-4">
+              <HoldCountdown expiresAt={booking.expiresAt} />
+              <CancelButton bookingId={booking.id} />
+            </div>
+          )}
         </div>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}>
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}
+        >
           {status.label}
         </span>
       </div>
