@@ -154,14 +154,35 @@ experiencesRouter.get("/cities", async (_req,res)=>{
 })
 
 
-// List my own experiences (host only). Must be defined before "/:id".
+// Host dashboard: my experiences with upcoming slots and seat counts.
+// Must be defined before "/:id".
 experiencesRouter.get("/mine", requireAuth, requireRole("HOST"), async (req, res) => {
+  const now = new Date();
+
   const experiences = await prisma.experience.findMany({
     where: { hostId: req.user!.id },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { slots: true } } },
+    include: {
+      slots: {
+        where: { startsAt: { gte: now } },
+        orderBy: { startsAt: "asc" },
+        select: { id: true, startsAt: true, capacity: true },
+      },
+    },
   });
-  res.json({ experiences });
+
+  const slotIds = experiences.flatMap((e) => e.slots.map((s) => s.id));
+  const taken = await seatsTakenBySlot(slotIds, now);
+
+  res.json({
+    experiences: experiences.map((e) => ({
+      ...e,
+      slots: e.slots.map((s) => {
+        const seatsTaken = taken.get(s.id) ?? 0;
+        return { ...s, seatsTaken, seatsLeft: Math.max(0, s.capacity - seatsTaken) };
+      }),
+    })),
+  });
 });
 
 

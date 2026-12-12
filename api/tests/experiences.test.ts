@@ -3,7 +3,11 @@ import request from "supertest";
 import { app } from "../src/app";
 import { prisma } from "../src/lib/prisma";
 import {
-  resetDb, loginAgent, createExperience, addSlot, experiencePayload
+  resetDb,
+  loginAgent,
+  createExperience,
+  addSlot,
+  experiencePayload,
 } from "./helpers";
 
 describe("experiences", () => {
@@ -11,7 +15,9 @@ describe("experiences", () => {
   afterAll(() => prisma.$disconnect());
 
   it("requires login to create an experience", async () => {
-    const res = await request(app).post("/experiences").send(experiencePayload());
+    const res = await request(app)
+      .post("/experiences")
+      .send(experiencePayload());
     expect(res.status).toBe(401);
   });
 
@@ -30,7 +36,9 @@ describe("experiences", () => {
 
   it("rejects a negative price", async () => {
     const host = await loginAgent("HOST", "priya@example.com");
-    const res = await host.post("/experiences").send(experiencePayload({ priceCents: -5 }));
+    const res = await host
+      .post("/experiences")
+      .send(experiencePayload({ priceCents: -5 }));
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
@@ -39,14 +47,18 @@ describe("experiences", () => {
     const owner = await loginAgent("HOST", "priya@example.com");
     const other = await loginAgent("HOST", "other@example.com");
     const exp = await createExperience(owner);
-    const res = await other.patch(`/experiences/${exp.id}`).send({ priceCents: 1 });
+    const res = await other
+      .patch(`/experiences/${exp.id}`)
+      .send({ priceCents: 1 });
     expect(res.status).toBe(403);
   });
 
   it("lets the owner update the price", async () => {
     const owner = await loginAgent("HOST", "priya@example.com");
     const exp = await createExperience(owner);
-    const res = await owner.patch(`/experiences/${exp.id}`).send({ priceCents: 5000 });
+    const res = await owner
+      .patch(`/experiences/${exp.id}`)
+      .send({ priceCents: 5000 });
     expect(res.status).toBe(200);
     expect(res.body.experience.priceCents).toBe(5000);
   });
@@ -75,7 +87,9 @@ describe("experiences", () => {
   it("search paginates results", async () => {
     const host = await loginAgent("HOST", "priya@example.com");
     for (let i = 0; i < 3; i++) {
-      const exp = await createExperience(host, { title: `Walk number ${i + 1}` });
+      const exp = await createExperience(host, {
+        title: `Walk number ${i + 1}`,
+      });
       await addSlot(host, exp.id, 7 + i);
     }
     const res = await request(app).get("/experiences?limit=2&page=1");
@@ -102,7 +116,9 @@ describe("experiences", () => {
     const exp = await createExperience(host);
     const slot = await addSlot(host, exp.id);
     const me = await customer.get("/auth/me");
-    await prisma.booking.create({ data: { userId: me.body.user.id, slotId: slot.id, seats: 1 } });
+    await prisma.booking.create({
+      data: { userId: me.body.user.id, slotId: slot.id, seats: 1 },
+    });
     const res = await host.delete(`/experiences/${exp.id}`);
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("HAS_BOOKINGS");
@@ -133,8 +149,14 @@ describe("experiences", () => {
     const slotB = await addSlot(host, exp.id, 8, 3);
 
     const customer = await loginAgent("CUSTOMER", "rahul@example.com");
-    await customer.post("/bookings").send({ slotId: slotA.id, seats: 2 }).expect(201);
-    const old = await customer.post("/bookings").send({ slotId: slotA.id, seats: 1 }).expect(201);
+    await customer
+      .post("/bookings")
+      .send({ slotId: slotA.id, seats: 2 })
+      .expect(201);
+    const old = await customer
+      .post("/bookings")
+      .send({ slotId: slotA.id, seats: 1 })
+      .expect(201);
     await prisma.booking.update({
       where: { id: old.body.booking.id },
       data: { expiresAt: new Date(Date.now() - 60_000) },
@@ -144,9 +166,42 @@ describe("experiences", () => {
 
     expect(res.status).toBe(200);
     const seatsLeft = Object.fromEntries(
-      res.body.experience.slots.map((s: { id: string; seatsLeft: number }) => [s.id, s.seatsLeft])
+      res.body.experience.slots.map((s: { id: string; seatsLeft: number }) => [
+        s.id,
+        s.seatsLeft,
+      ]),
     );
     expect(seatsLeft).toEqual({ [slotA.id]: 3, [slotB.id]: 3 });
   });
+  it("host dashboard lists only my experiences with seat counts", async () => {
+    const me = await loginAgent("HOST", "priya@example.com");
+    const other = await loginAgent("HOST", "other@example.com");
 
+    const mine = await createExperience(me, { title: "My Food Walk" });
+    await createExperience(other, { title: "Someone Else's Tour" });
+    const slot = await addSlot(me, mine.id, 7, 8);
+
+    const customer = await loginAgent("CUSTOMER", "rahul@example.com");
+    await customer
+      .post("/bookings")
+      .send({ slotId: slot.id, seats: 3 })
+      .expect(201);
+
+    const res = await me.get("/experiences/mine");
+
+    expect(res.status).toBe(200);
+    expect(res.body.experiences).toHaveLength(1);
+    expect(res.body.experiences[0].title).toBe("My Food Walk");
+    expect(res.body.experiences[0].slots[0]).toMatchObject({
+      capacity: 8,
+      seatsTaken: 3,
+      seatsLeft: 5,
+    });
+  });
+
+  it("host dashboard is for hosts only", async () => {
+    const customer = await loginAgent("CUSTOMER", "rahul@example.com");
+    const res = await customer.get("/experiences/mine");
+    expect(res.status).toBe(403);
+  });
 });
