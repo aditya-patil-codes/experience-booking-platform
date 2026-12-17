@@ -25,11 +25,24 @@ export function BookingsView() {
   }
 
   if (!isCustomer) {
-    return <p className="text-gray-600">Hosts do not make bookings. Your host dashboard is coming soon.</p>;
+    return (
+      <p className="text-gray-600">
+        Hosts do not make bookings. Go to your{" "}
+        <Link href="/host" className="underline">
+          host dashboard
+        </Link>
+        .
+      </p>
+    );
   }
 
   if (bookings.isPending) return <p>Loading your bookings...</p>;
-  if (bookings.isError) return <p className="text-red-600">Could not load your bookings. Try again later.</p>;
+  if (bookings.isError)
+    return (
+      <p className="text-red-600">
+        Could not load your bookings. Try again later.
+      </p>
+    );
 
   if (bookings.data.length === 0) {
     return (

@@ -69,3 +69,13 @@ export type MyBooking = Booking & {
     experience: { id: string; title: string; city: string; priceCents: number; currency: string };
   };
 };
+
+export type HostSlot = {
+  id: string;
+  startsAt: string;
+  capacity: number;
+  seatsTaken: number;
+  seatsLeft: number;
+};
+
+export type HostExperience = Experience & { slots: HostSlot[] };

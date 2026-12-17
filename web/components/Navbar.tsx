@@ -30,6 +30,12 @@ export function Navbar() {
               </Link>
             )}
 
+            {me.data.role === "HOST" && (
+              <Link href="/host" className="text-sm underline">
+                Dashboard
+              </Link>
+            )}
+
             <span className="text-sm">Hi, {me.data.name}</span>
             <button
               onClick={handleLogout}
