@@ -79,3 +79,12 @@ export type HostSlot = {
 };
 
 export type HostExperience = Experience & { slots: HostSlot[] };
+
+export type NewExperience = {
+  title: string;
+  description: string;
+  city: string;
+  priceCents: number;
+  currency: string;
+  durationMinutes: number;
+};
