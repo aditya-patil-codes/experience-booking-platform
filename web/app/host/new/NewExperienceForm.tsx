@@ -8,7 +8,11 @@ import { useMe } from "@/lib/auth";
 import { useCreateExperience } from "@/lib/host";
 import { ApiError } from "@/lib/api";
 import { toCents } from "@/lib/format";
-import { CURRENCIES, experienceSchema, type ExperienceFormValues } from "@/lib/schemas";
+import {
+  CURRENCIES,
+  experienceSchema,
+  type ExperienceFormValues,
+} from "@/lib/schemas";
 
 // The server names the price field "priceCents"; the form calls it "price".
 const SERVER_TO_FORM: Record<string, keyof ExperienceFormValues> = {
@@ -29,6 +33,7 @@ export function NewExperienceForm() {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<ExperienceFormValues>({
     resolver: zodResolver(experienceSchema),
@@ -44,7 +49,10 @@ export function NewExperienceForm() {
     create.mutate(
       { ...rest, priceCents: toCents(price) },
       {
-        onSuccess: () => router.push("/host"),
+        onSuccess: () => {
+          reset();
+          router.push("/host");
+        },
         onError: (err) => {
           if (err instanceof ApiError && err.status === 400 && err.details) {
             let shown = false;
@@ -57,7 +65,9 @@ export function NewExperienceForm() {
             }
             if (shown) return;
           }
-          setError("root", { message: "Could not create the experience, try again." });
+          setError("root", {
+            message: "Could not create the experience, try again.",
+          });
         },
       },
     );
@@ -66,8 +76,14 @@ export function NewExperienceForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
       <div>
-        <input {...register("title")} placeholder="Title" className="w-full rounded border p-2" />
-        {errors.title && <p className="text-sm text-red-600">{errors.title.message}</p>}
+        <input
+          {...register("title")}
+          placeholder="Title"
+          className="w-full rounded border p-2"
+        />
+        {errors.title && (
+          <p className="text-sm text-red-600">{errors.title.message}</p>
+        )}
       </div>
 
       <div>
@@ -83,8 +99,14 @@ export function NewExperienceForm() {
       </div>
 
       <div>
-        <input {...register("city")} placeholder="City" className="w-full rounded border p-2" />
-        {errors.city && <p className="text-sm text-red-600">{errors.city.message}</p>}
+        <input
+          {...register("city")}
+          placeholder="City"
+          className="w-full rounded border p-2"
+        />
+        {errors.city && (
+          <p className="text-sm text-red-600">{errors.city.message}</p>
+        )}
       </div>
 
       <div className="flex gap-3">
@@ -95,7 +117,9 @@ export function NewExperienceForm() {
             placeholder="Price, e.g. 45.50"
             className="w-full rounded border p-2"
           />
-          {errors.price && <p className="text-sm text-red-600">{errors.price.message}</p>}
+          {errors.price && (
+            <p className="text-sm text-red-600">{errors.price.message}</p>
+          )}
         </div>
         <select {...register("currency")} className="rounded border p-2">
           {CURRENCIES.map((c) => (
@@ -114,11 +138,15 @@ export function NewExperienceForm() {
           className="w-full rounded border p-2"
         />
         {errors.durationMinutes && (
-          <p className="text-sm text-red-600">{errors.durationMinutes.message}</p>
+          <p className="text-sm text-red-600">
+            {errors.durationMinutes.message}
+          </p>
         )}
       </div>
 
-      {errors.root && <p className="text-sm text-red-600">{errors.root.message}</p>}
+      {errors.root && (
+        <p className="text-sm text-red-600">{errors.root.message}</p>
+      )}
 
       <div className="flex items-center gap-4">
         <button
