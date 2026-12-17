@@ -1,0 +1,33 @@
+# Running the tests
+
+The tests run against a separate `experiences_test` database. The test setup refuses to run unless the database name contains `_test`, so a test run can never wipe your development data.
+
+**1. Create the test database** (with Docker already running)
+
+```bash
+docker compose exec db createdb -U app experiences_test
+```
+
+**2. Create `api/.env.test`**
+
+```
+DATABASE_URL=postgresql://app:app@localhost:5432/experiences_test?schema=public
+JWT_SECRET=replace_me_with_any_random_text_at_least_32_chars
+NODE_ENV=test
+```
+
+**3. Apply the migrations and run the tests** from `api/`
+
+```bash
+npm run db:test:migrate
+npm test
+```
+
+## What the tests prove
+
+| File | What it proves |
+| :--- | :--- |
+| `auth.test.ts` | Register, login, logout, the httpOnly cookie, duplicate emails and wrong passwords |
+| `experiences.test.ts` | Roles and ownership, search by city, pagination, the cities list, seats left per date and the host dashboard |
+| `bookings.test.ts` | Holds, sold out dates, expired and cancelled holds freeing their seats, and that nobody can cancel someone else's booking |
+| `concurrency.test.ts` | 50 bookings at once for 5 seats: exactly 5 succeed and 45 get `409 NOT_ENOUGH_SEATS` |
