@@ -26,3 +26,8 @@ export function formatDuration(minutes: number) {
 export function toCents(amount: string) {
   return Math.round(Number(amount) * 100);
 }
+
+// 4550 -> "45.50", for filling a price input. The reverse of toCents.
+export function centsToAmount(cents: number) {
+  return (cents / 100).toFixed(2);
+}

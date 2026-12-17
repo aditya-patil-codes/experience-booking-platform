@@ -55,3 +55,33 @@ export const experienceSchema = z.object({
 });
 
 export type ExperienceFormValues = z.infer<typeof experienceSchema>;
+
+export const slotFormSchema = z.object({
+  startsAt: z
+    .string()
+    .min(1, "Pick a date and time")
+    .refine(
+      (v) => new Date(v).getTime() > Date.now(),
+      "Pick a time in the future",
+    ),
+  capacity: z
+    .number({ error: "Enter the number of seats" })
+    .int("Whole seats only")
+    .min(1, "At least 1 seat")
+    .max(200, "Max 200 seats"),
+});
+
+export type SlotFormValues = z.infer<typeof slotFormSchema>;
+
+// The server calls the price "priceCents"; the form calls it "price".
+export const EXPERIENCE_SERVER_FIELDS: Record<
+  string,
+  keyof ExperienceFormValues
+> = {
+  title: "title",
+  description: "description",
+  city: "city",
+  priceCents: "price",
+  currency: "currency",
+  durationMinutes: "durationMinutes",
+};

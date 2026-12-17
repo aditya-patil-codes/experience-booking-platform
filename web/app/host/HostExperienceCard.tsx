@@ -2,7 +2,11 @@ import Link from "next/link";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { HostExperience } from "@/lib/types";
 
-export function HostExperienceCard({ experience: e }: { experience: HostExperience }) {
+export function HostExperienceCard({
+  experience: e,
+}: {
+  experience: HostExperience;
+}) {
   const totalTaken = e.slots.reduce((sum, s) => sum + s.seatsTaken, 0);
   const totalCapacity = e.slots.reduce((sum, s) => sum + s.capacity, 0);
 
@@ -16,6 +20,12 @@ export function HostExperienceCard({ experience: e }: { experience: HostExperien
           <p className="text-sm text-gray-600">
             {e.city} · {formatPrice(e.priceCents, e.currency)}
           </p>
+          <Link
+            href={`/host/experiences/${e.id}`}
+            className="text-sm underline"
+          >
+            Manage
+          </Link>
         </div>
         <p className="text-right text-sm">
           {totalTaken} / {totalCapacity}
@@ -31,8 +41,12 @@ export function HostExperienceCard({ experience: e }: { experience: HostExperien
           {e.slots.map((s) => (
             <li key={s.id} className="flex justify-between">
               <span>{formatDate(s.startsAt)}</span>
-              <span className={s.seatsLeft === 0 ? "font-medium text-red-600" : ""}>
-                {s.seatsLeft === 0 ? "Sold out" : `${s.seatsTaken} of ${s.capacity} taken`}
+              <span
+                className={s.seatsLeft === 0 ? "font-medium text-red-600" : ""}
+              >
+                {s.seatsLeft === 0
+                  ? "Sold out"
+                  : `${s.seatsTaken} of ${s.capacity} taken`}
               </span>
             </li>
           ))}

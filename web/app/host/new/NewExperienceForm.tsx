@@ -10,19 +10,11 @@ import { ApiError } from "@/lib/api";
 import { toCents } from "@/lib/format";
 import {
   CURRENCIES,
+  EXPERIENCE_SERVER_FIELDS,
   experienceSchema,
   type ExperienceFormValues,
 } from "@/lib/schemas";
 
-// The server names the price field "priceCents"; the form calls it "price".
-const SERVER_TO_FORM: Record<string, keyof ExperienceFormValues> = {
-  title: "title",
-  description: "description",
-  city: "city",
-  priceCents: "price",
-  currency: "currency",
-  durationMinutes: "durationMinutes",
-};
 
 export function NewExperienceForm() {
   const me = useMe();
@@ -49,15 +41,15 @@ export function NewExperienceForm() {
     create.mutate(
       { ...rest, priceCents: toCents(price) },
       {
-        onSuccess: () => {
+        onSuccess: (experience) => {
           reset();
-          router.push("/host");
+          router.push(`/host/experiences/${experience.id}`);
         },
         onError: (err) => {
           if (err instanceof ApiError && err.status === 400 && err.details) {
             let shown = false;
             for (const d of err.details) {
-              const field = SERVER_TO_FORM[d.path];
+              const field = EXPERIENCE_SERVER_FIELDS[d.path];
               if (field) {
                 setError(field, { message: d.message });
                 shown = true;
