@@ -1,0 +1,29 @@
+# Making a test payment locally
+
+Payments use Razorpay in **test mode**, so no real money moves.
+
+**1. Get test keys.** Create a free Razorpay account, switch the dashboard to Test Mode, and generate a test key under Account & Settings, then API Keys. Put the key id and secret in `api/.env`, and choose any random text for `RAZORPAY_WEBHOOK_SECRET`.
+
+**2. Give your local API a public address.** Razorpay has to reach your laptop to send the webhook. Use [ngrok](https://ngrok.com) pointed at the API:
+
+```bash
+ngrok http 4000
+```
+
+Webhooks did not arrive through a free Cloudflare quick tunnel in my testing, but they did through ngrok. ngrok also shows every incoming request at http://localhost:4040, which is the easiest way to see a webhook arrive.
+
+**3. Add the webhook in the Razorpay dashboard** (in Test Mode, under Account & Settings, then Webhooks):
+
+* URL: your ngrok address followed by `/webhooks/payments`
+* Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
+* Event: `order.paid`
+
+**4. Pay.** Log in as `demo@example.com`, book a seat, open My bookings and click Pay. Use a test card from Razorpay's "Test Card Details" page. The booking shows "confirming" until the webhook arrives, then turns Paid.
+
+**5. Check the ledger** from the repo root:
+
+```bash
+docker compose exec db psql -U app -d experiences -c 'SELECT account, direction, "amountCents" FROM "LedgerEntry";'
+```
+
+Each payment adds a cash debit, a host credit and a platform fee credit, and the debits always equal the credits.

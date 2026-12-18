@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/aditya-patil-codes/experience-booking-platform/actions/workflows/ci.yml/badge.svg)
 
-A booking marketplace for small group experiences like food walks, tours and cooking classes. Hosts list experiences and dates, customers search and book seats.
+A booking marketplace for small group experiences like food walks, tours and cooking classes. Hosts list experiences and dates, customers search, book seats and pay.
 
 **The core promise: two people can never buy the same last seat, even if they click at the exact same moment.** A test fires 50 bookings at once at a date with 5 seats, and exactly 5 succeed.
 
-**Stack:** Next.js 16, React 19, TypeScript, TanStack Query, Express 5, PostgreSQL, Prisma, Zod, Vitest, Docker, GitHub Actions
+**Stack:** Next.js 16, React 19, TypeScript, TanStack Query, Express 5, PostgreSQL, Prisma, Zod, Razorpay, Vitest, Docker, GitHub Actions
 
 ## Architecture
 
@@ -15,6 +15,8 @@ flowchart LR
     B[Browser] ==> W[Next.js web app]
     W ==>|"/api/* is forwarded"| A[Express API]
     A ==>|Prisma| D[(PostgreSQL)]
+    A ==>|creates orders| R[Razorpay]
+    R ==>|"signed webhook: order paid"| A
 ```
 
 * **`web/`** is the Next.js frontend. Server data lives in TanStack Query, search filters live in the URL, and forms use React Hook Form with Zod.
@@ -26,6 +28,8 @@ flowchart LR
 1. A booking runs in a database transaction that locks the date's row with `SELECT ... FOR UPDATE`. A second booking for the same date waits, then counts the seats again.
 2. The booking is saved as a **15 minute hold** while the customer pays, so nobody else can take those seats.
 3. Holds expire **by the clock**. Seats taken means paid bookings plus holds that have not expired yet, so seats free up the moment a hold runs out, without a background job.
+4. To pay, the API creates a Razorpay order with an amount it calculates itself. The customer pays in Razorpay's popup.
+5. **Only the webhook marks a booking paid, never the browser.** The API checks the signature, records the payment exactly once, and writes it to a double entry ledger. A payment that arrives after its hold expired is kept only if the seats are still free.
 
 ## Key decisions
 
@@ -40,10 +44,13 @@ flowchart LR
 | One error shape with stable codes | The frontend reacts to codes like `NOT_ENOUGH_SEATS` and shows errors under the right form field |
 | Edits send only the changed fields | An old browser tab cannot overwrite newer changes it never saw |
 | Cache cleared on logout | The next person on the same browser never sees the previous user's data |
+| Payments behind a small interface | Booking code never imports Razorpay. Tests use a fake that only replaces the network call, and another provider would be one new adapter |
+| Webhooks verified and idempotent | An HMAC signature over the raw body proves the sender. Providers deliver at least once, so a conditional update lets only the first delivery count |
+| Double entry ledger | Every payment is split into the host's share and the platform fee, debits always equal credits, and balances are calculated, never stored |
 
 ## Testing
 
-39 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, and concurrency. CI runs lint, typecheck and all tests on every push.
+51 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments and ledger balance. CI runs lint, typecheck and all tests on every push.
 
 ## Run it locally
 
@@ -59,7 +66,12 @@ Create `api/.env`:
 DATABASE_URL=postgresql://app:app@localhost:5432/experiences?schema=public
 JWT_SECRET=replace_me_with_any_random_text_at_least_32_chars
 PORT=4000
+RAZORPAY_KEY_ID=rzp_test_your_key_id
+RAZORPAY_KEY_SECRET=your_test_key_secret
+RAZORPAY_WEBHOOK_SECRET=any_random_text_you_choose
 ```
+
+The Razorpay values are test mode keys from a free Razorpay account. To make a real test payment, see [docs/payments.md](docs/payments.md).
 
 Start the API, then start the web app in a second terminal:
 
@@ -78,7 +90,8 @@ To run the tests, see [docs/testing.md](docs/testing.md).
 ## Known limitations and next steps
 
 * Times are stored in UTC but shown in the viewer's time zone. The fix is a time zone per experience.
-* Payments are next: Stripe test checkout with a webhook that is safe to receive twice, and a double entry ledger.
+* A late payment whose seats are gone is recorded in the ledger as a refund owed, but the refund itself is not automatic yet.
+* If a webhook is lost completely, the booking stays unpaid. The fix is reconciliation: regularly ask the provider for the real status of pending orders.
 * Then frontend tests, an AWS deploy and a k6 load test.
 
 ## Author
