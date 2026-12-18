@@ -77,6 +77,7 @@ export class RazorpayProvider implements PaymentProvider {
       .digest("hex");
 
     if (typeof signature !== "string" || !safeEqual(expected, signature)) {
+      console.warn("Webhook rejected: invalid signature");
       throw new AppError(400, "Invalid webhook signature", "INVALID_SIGNATURE");
     }
 
