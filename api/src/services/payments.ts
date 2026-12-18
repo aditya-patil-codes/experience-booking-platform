@@ -1,13 +1,20 @@
 import { prisma } from "../lib/prisma";
 import { AppError } from "../errors";
 import { paymentProvider } from "../payments";
+import type { PaymentEvent } from "../payments/provider";
+import { seatsTaken } from "./bookings";
+import { recordPaymentReceived, recordRefundOwed } from "./ledger";
 
 export async function startPayment(userId: string, bookingId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: {
       payment: true,
-      slot: { select: { experience: { select: { priceCents: true, currency: true } } } },
+      slot: {
+        select: {
+          experience: { select: { priceCents: true, currency: true } },
+        },
+      },
     },
   });
   if (!booking || booking.userId !== userId) {
@@ -15,7 +22,9 @@ export async function startPayment(userId: string, bookingId: string) {
   }
 
   const holdActive =
-    booking.status === "PENDING" && booking.expiresAt !== null && booking.expiresAt > new Date();
+    booking.status === "PENDING" &&
+    booking.expiresAt !== null &&
+    booking.expiresAt > new Date();
   if (!holdActive) {
     throw new AppError(409, "This booking can no longer be paid", "CANNOT_PAY");
   }
@@ -27,7 +36,11 @@ export async function startPayment(userId: string, bookingId: string) {
     const amountCents = priceCents * booking.seats; // calculated here, never sent by the browser
 
     // Called outside any transaction: never keep the database waiting on the internet.
-    const order = await paymentProvider.createOrder({ amountCents, currency, receipt: booking.id });
+    const order = await paymentProvider.createOrder({
+      amountCents,
+      currency,
+      receipt: booking.id,
+    });
 
     payment = await prisma.payment.create({
       data: {
@@ -46,4 +59,79 @@ export async function startPayment(userId: string, bookingId: string) {
     currency: payment.currency,
     keyId: paymentProvider.publicKey,
   };
+}
+
+export async function handlePaymentEvent(event: PaymentEvent) {
+  if (event.type !== "paid") return;
+
+  await prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({
+      where: { providerOrderId: event.orderId },
+      include: {
+        booking: {
+          include: {
+            slot: { select: { experience: { select: { hostId: true } } } },
+          },
+        },
+      },
+    });
+    if (!payment) {
+      console.warn(`Webhook for unknown order ${event.orderId}`);
+      return;
+    }
+
+    if (
+      event.amountCents !== payment.amountCents ||
+      event.currency !== payment.currency
+    ) {
+      console.error(
+        `Amount mismatch on payment ${payment.id}: needs manual review`,
+      );
+      return;
+    }
+
+    // Lock the date's row: the same lock as booking, so the seat count below is safe.
+    const [slot] = await tx.$queryRaw<{ capacity: number }[]>`
+      SELECT capacity FROM "Slot" WHERE id = ${payment.booking.slotId} FOR UPDATE`;
+    if (!slot) throw new Error(`Slot ${payment.booking.slotId} not found`);
+
+    // Idempotency: only the first delivery can move PENDING to SUCCEEDED.
+    const claimed = await tx.payment.updateMany({
+      where: { id: payment.id, status: "PENDING" },
+      data: { status: "SUCCEEDED", providerPaymentId: event.paymentId },
+    });
+    if (claimed.count === 0) return; // a duplicate delivery: already handled
+
+    // Keep the booking if the seats are free. This is always true for an active hold,
+    // and decides the case of a payment that arrived after the hold expired.
+    const booking = payment.booking;
+    const takenByOthers = await seatsTaken(
+      tx,
+      booking.slotId,
+      new Date(),
+      booking.id,
+    );
+
+    if (takenByOthers + booking.seats <= slot.capacity) {
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: { status: "PAID" },
+      });
+      await recordPaymentReceived(
+        tx,
+        payment.id,
+        payment.amountCents,
+        booking.slot.experience.hostId,
+      );
+    } else {
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: { status: "CANCELLED" },
+      });
+      await recordRefundOwed(tx, payment.id, payment.amountCents);
+      console.error(
+        `Payment ${payment.id} succeeded but the seats are gone: refund needed`,
+      );
+    }
+  });
 }

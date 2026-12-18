@@ -5,9 +5,12 @@ import { notFound, errorHandler } from "./middleware/error";
 import cookieParser from "cookie-parser";
 import { experiencesRouter } from "./routes/experiences";
 import { bookingsRouter } from "./routes/bookings";
+import { webhooksRouter } from "./routes/webhooks";
 
 export const app = express();
 
+// Before express.json(): webhooks need the raw body to check the signature.
+app.use("/webhooks", webhooksRouter);
 app.use(express.json());
 app.use(cookieParser());
 

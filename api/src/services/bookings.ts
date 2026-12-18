@@ -17,14 +17,16 @@ function holdsSeats(now: Date): Prisma.BookingWhereInput {
 export async function seatsTaken(
   db: Prisma.TransactionClient,
   slotId: string,
-  now = new Date()
+  now = new Date(),
+  excludeBookingId?: string,
 ) {
   const result = await db.booking.aggregate({
     _sum: { seats: true },
     where: {
       slotId,
-      ...holdsSeats(now)
-    }
+      ...holdsSeats(now),
+      ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
+    },
   });
   return result._sum.seats ?? 0;
 }
