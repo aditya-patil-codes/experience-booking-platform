@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import { requireAuth , requireRole } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import { createBooking , cancelBooking , withEffectiveStatus } from "../services/bookings";
+import { startPayment } from "../services/payments";
 
 export const bookingsRouter = Router() ; 
 
@@ -44,3 +45,10 @@ bookingsRouter.post("/:id/cancel", requireAuth , async(req,res)=>{
     const booking = await cancelBooking(req.user!.id , id) ; 
     res.json({booking}) ; 
 })
+
+// Start paying for a hold (owner only). Returns what the checkout popup needs.
+bookingsRouter.post("/:id/pay", requireAuth, requireRole("CUSTOMER"), async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const checkout = await startPayment(req.user!.id, id);
+  res.json({ checkout });
+});

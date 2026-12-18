@@ -90,15 +90,17 @@ model Booking {
 }
 
 model Payment {
-  id                    String        @id @default(uuid())
-  bookingId             String        @unique
-  booking               Booking       @relation(fields: [bookingId], references: [id])
-  stripePaymentIntentId String?       @unique
-  amountCents           Int
-  currency              String        @default("EUR")
-  status                PaymentStatus @default(PENDING)
-  createdAt             DateTime      @default(now())
-  ledgerEntries         LedgerEntry[]
+  id                String        @id @default(uuid())
+  bookingId         String        @unique
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  provider          String
+  providerOrderId   String        @unique
+  providerPaymentId String?       @unique
+  amountCents       Int
+  currency          String        @default("EUR")
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  ledgerEntries     LedgerEntry[]
 }
 
 model LedgerEntry {
