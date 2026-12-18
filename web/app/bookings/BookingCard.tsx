@@ -3,6 +3,7 @@ import type { BookingStatus, MyBooking } from "@/lib/types";
 import { formatDate, formatPrice } from "@/lib/format";
 import { HoldCountdown } from "./HoldCountdown";
 import { CancelButton } from "./CancelButton";
+import { PayButton } from "./PayButton";
 
 const STATUS_STYLES: Record<
   BookingStatus,
@@ -42,6 +43,7 @@ export function BookingCard({ booking }: { booking: MyBooking }) {
           </p>
           {booking.status === "PENDING" && booking.expiresAt && (
             <div className="mt-3 flex items-center gap-4">
+              <PayButton booking={booking} />
               <HoldCountdown expiresAt={booking.expiresAt} />
               <CancelButton bookingId={booking.id} />
             </div>

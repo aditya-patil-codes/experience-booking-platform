@@ -88,3 +88,11 @@ export type NewExperience = {
   currency: string;
   durationMinutes: number;
 };
+
+// What POST /bookings/:id/pay returns: everything the checkout popup needs.
+export type Checkout = {
+  orderId: string;
+  amountCents: number;
+  currency: string;
+  keyId: string;
+};
