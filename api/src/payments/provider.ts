@@ -14,6 +14,8 @@ export interface PaymentProvider {
   createOrder(input: CreateOrderInput): Promise<CreatedOrder>;
   // Throws if the signature is wrong. Never trust an unsigned webhook.
   parseWebhook(rawBody: Buffer, headers: IncomingHttpHeaders): PaymentEvent;
+  // Asks the provider directly whether an order was paid. Used when a webhook may be lost.
+  fetchPaidEvent(orderId: string): Promise<PaymentEvent>;
 }
 
 // What our app cares about, whichever company sent it.

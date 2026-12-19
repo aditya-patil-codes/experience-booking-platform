@@ -8,20 +8,29 @@ import type {
   PaymentProvider,
 } from "./provider";
 
-// The parts of Razorpay's "order.paid" event we read.
+// The parts of a Razorpay payment we read. The webhook and the API both send this shape.
+type RazorpayPayment = {
+  id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  status: string; // "created" | "authorized" | "captured" | "refunded" | "failed"
+};
+
 type RazorpayWebhook = {
   event: string;
-  payload: {
-    payment: {
-      entity: {
-        id: string;
-        order_id: string;
-        amount: number;
-        currency: string;
-      };
-    };
-  };
+  payload: { payment: { entity: RazorpayPayment } };
 };
+
+function toPaidEvent(p: RazorpayPayment): PaymentEvent {
+  return {
+    type: "paid",
+    orderId: p.order_id,
+    paymentId: p.id,
+    amountCents: p.amount,
+    currency: p.currency,
+  };
+}
 
 // Compares in constant time, so an attacker cannot guess the signature byte by byte.
 function safeEqual(a: string, b: string) {
@@ -83,14 +92,29 @@ export class RazorpayProvider implements PaymentProvider {
 
     const body = JSON.parse(rawBody.toString("utf8")) as RazorpayWebhook;
     if (body.event !== "order.paid") return { type: "ignored" };
+    return toPaidEvent(body.payload.payment.entity);
+  }
 
-    const p = body.payload.payment.entity;
-    return {
-      type: "paid",
-      orderId: p.order_id,
-      paymentId: p.id,
-      amountCents: p.amount,
-      currency: p.currency,
-    };
+  async fetchPaidEvent(orderId: string): Promise<PaymentEvent> {
+    const res = await fetch(
+      `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}/payments`,
+      {
+        headers: { Authorization: `Basic ${this.auth}` },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+
+    if (!res.ok) {
+      console.error("Razorpay order lookup failed", res.status, await res.text());
+      throw new AppError(
+        502,
+        "Payment provider is unavailable, try again",
+        "PAYMENT_PROVIDER_ERROR",
+      );
+    }
+
+    const body = (await res.json()) as { items: RazorpayPayment[] };
+    const captured = body.items.find((p) => p.status === "captured");
+    return captured ? toPaidEvent(captured) : { type: "ignored" };
   }
 }
