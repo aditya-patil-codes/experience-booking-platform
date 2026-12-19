@@ -11,6 +11,7 @@
     "seed": "tsx src/scripts/seed.ts demo",
     "seed:bulk": "tsx src/scripts/seed.ts bulk",
     "seed:clean": "tsx src/scripts/seed.ts clean",
+    "reconcile": "tsx src/scripts/reconcile.ts",
     "db:test:migrate": "dotenv run -f .env.test -- prisma migrate deploy",
     "lint": "eslint ."
   },
