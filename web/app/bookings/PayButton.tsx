@@ -22,7 +22,10 @@ export function PayButton({ booking }: { booking: MyBooking }) {
   // When the booking turns PAID, this button disappears and the interval is cleaned up.
   useEffect(() => {
     if (stage !== "confirming") return;
-    const id = setInterval(() => qc.invalidateQueries({ queryKey: ["bookings", "mine"] }), 2000);
+    const id = setInterval(
+      () => qc.invalidateQueries({ queryKey: ["bookings", "mine"] }),
+      2000,
+    );
     return () => clearInterval(id);
   }, [stage, qc]);
 
@@ -31,10 +34,15 @@ export function PayButton({ booking }: { booking: MyBooking }) {
     setStage("opening");
     try {
       // Create the order and load the script at the same time.
-      const [checkout] = await Promise.all([startPayment.mutateAsync(booking.id), loadRazorpay()]);
+      const [checkout] = await Promise.all([
+        startPayment.mutateAsync(booking.id),
+        loadRazorpay(),
+      ]);
       if (!window.Razorpay) throw new Error("Razorpay did not load");
 
-      const secondsLeft = Math.floor((new Date(booking.expiresAt!).getTime() - Date.now()) / 1000);
+      const secondsLeft = Math.floor(
+        (new Date(booking.expiresAt!).getTime() - Date.now()) / 1000,
+      );
 
       const popup = new window.Razorpay({
         key: checkout.keyId,
@@ -46,10 +54,12 @@ export function PayButton({ booking }: { booking: MyBooking }) {
         timeout: secondsLeft, // the popup closes when the hold ends
         prefill: { name: me.data?.name, email: me.data?.email },
         handler: () => setStage("confirming"),
-        modal: { ondismiss: () => setStage("idle") },
       });
-      popup.on("payment.failed", (response) => setError(response.error.description));
+      popup.on("payment.failed", (response) =>
+        setError(response.error.description),
+      );
       popup.open();
+      setStage("idle"); // the popup is open now, so we are not "opening" anymore
     } catch (err) {
       setStage("idle");
       setError(
@@ -61,10 +71,15 @@ export function PayButton({ booking }: { booking: MyBooking }) {
   };
 
   if (stage === "confirming") {
-    return <p className="text-sm text-green-700">Payment received, confirming...</p>;
+    return (
+      <p className="text-sm text-green-700">Payment received, confirming...</p>
+    );
   }
 
-  const total = formatPrice(booking.slot.experience.priceCents * booking.seats, booking.slot.experience.currency);
+  const total = formatPrice(
+    booking.slot.experience.priceCents * booking.seats,
+    booking.slot.experience.currency,
+  );
 
   return (
     <div>
