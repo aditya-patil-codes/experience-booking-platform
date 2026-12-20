@@ -1,7 +1,8 @@
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import { formatPrice } from "./format";
 import type { Booking, Checkout, MyBooking } from "./types";
+import { useApiQuery } from "./useApiQuery";
 
 // What the booking costs. Once a payment exists its amount is fixed, even if the host
 // changes the price afterwards.
@@ -37,7 +38,7 @@ export function useCreateBooking(experienceId: string) {
 }
 
 export function useMyBookings(enabled: boolean) {
-  return useQuery({
+  return useApiQuery({
     queryKey: ["bookings", "mine"],
     queryFn: async () =>
       (await api<{ bookings: MyBooking[] }>("/bookings/mine")).bookings,

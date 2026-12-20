@@ -1,14 +1,10 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import type { Experience, HostExperience, NewExperience } from "./types";
+import { useApiQuery } from "./useApiQuery";
 
 export function useMyExperiences(enabled: boolean) {
-  return useQuery({
+  return useApiQuery({
     queryKey: ["host", "experiences"],
     queryFn: async () =>
       (await api<{ experiences: HostExperience[] }>("/experiences/mine"))

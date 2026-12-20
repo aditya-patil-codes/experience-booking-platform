@@ -1,13 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import type { User } from "./types";
 import { LoginValues, RegisterValues } from "./schemas";
 import { clearRecent } from "./recent";
-import { useHydrated } from "./useHydrated";
+import { useApiQuery } from "./useApiQuery";
 
 export function useMe() {
-  const hydrated = useHydrated();
-  const me = useQuery({
+  return useApiQuery({
     queryKey: ["me"],
     queryFn: async () => {
       try {
@@ -20,14 +19,6 @@ export function useMe() {
     },
     retry: false,
   });
-
-  // The server always renders "pending", because it does not know the user. React wakes the
-  // page up in pieces, so the navbar can finish loading "me" before a later piece starts.
-  // That piece must still say "pending" in its first render, or it will not match the HTML.
-  return {
-    data: hydrated ? me.data : undefined,
-    isPending: !hydrated || me.isPending,
-  };
 }
 
 export function useLogin(){

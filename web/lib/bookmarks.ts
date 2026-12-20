@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ApiError } from "./api";
 import { useMe } from "./auth";
 import type { ExperienceListItem } from "./types";
+import { useApiQuery } from "./useApiQuery";
 
 const KEY = ["bookmarks"];
 
 export function useBookmarks() {
   const me = useMe();
-  return useQuery({
+  return useApiQuery({
     queryKey: KEY,
     queryFn: async () => (await api<{ items: ExperienceListItem[] }>("/bookmarks")).items,
     enabled: me.data?.role === "CUSTOMER",

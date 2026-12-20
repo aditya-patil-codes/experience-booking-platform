@@ -1,8 +1,9 @@
-import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import type { ExperienceListItem, Paginated } from "./types";
 import { ApiError } from "./api";
 import type { ExperienceDetail } from "./types";
+import { useApiQuery } from "./useApiQuery";
 
 export type ExperienceFilters = {
   q?: string;
@@ -40,7 +41,7 @@ function toQueryString(filters: ExperienceFilters) {
 }
 
 export function useExperiences(filters: ExperienceFilters) {
-  return useQuery({
+  return useApiQuery({
     queryKey: ["experiences", filters],
     queryFn: () =>
       api<Paginated<ExperienceListItem>>(
@@ -60,11 +61,11 @@ const citiesQuery = {
 
 // Both hooks share one request. `select` picks the part each of them needs.
 export function useCities() {
-  return useQuery({ ...citiesQuery, select: (d) => d.cities });
+  return useApiQuery({ ...citiesQuery, select: (d) => d.cities });
 }
 
 export function useCityCounts() {
-  return useQuery({ ...citiesQuery, select: (d) => d.counts });
+  return useApiQuery({ ...citiesQuery, select: (d) => d.counts });
 }
 
 // Shared by the detail page and "Recently viewed", so both use the same cache entry.
@@ -78,7 +79,7 @@ export const experienceQuery = (id: string) =>
   });
 
 export function useExperience(id: string) {
-  return useQuery(experienceQuery(id));
+  return useApiQuery(experienceQuery(id));
 }
 
 // Coming from a list, the browser already knows the title and the photo. Showing them at once
