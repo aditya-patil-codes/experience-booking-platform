@@ -29,7 +29,8 @@ npm test
 | :--- | :--- |
 | `auth.test.ts` | Register, login, logout, the httpOnly cookie, duplicate emails and wrong passwords |
 | `experiences.test.ts` | Roles and ownership, search by city, pagination, the cities list, seats left per date and the host dashboard |
-| `bookings.test.ts` | Holds, sold out dates, expired and cancelled holds freeing their seats, and that nobody can cancel someone else's booking |
+| `bookings.test.ts` | Holds, sold out dates, expired and cancelled holds freeing their seats, that nobody can cancel someone else's booking, and that a booking paid during a cancel stays paid |
+| `bookmarks.test.ts` | Saving twice counts once even at the same moment, everyone only sees their own, and bookmarks go when the experience is deleted |
 | `concurrency.test.ts` | 50 bookings at once for 5 seats: exactly 5 succeed and 45 get `409 NOT_ENOUGH_SEATS` |
 | `payments.test.ts` | The amount is calculated on the server, one order per booking, no paying for someone else or for an expired hold, and an already paid order is confirmed instead of reopened |
 | `webhooks.test.ts` | Forged signatures are rejected, a duplicate webhook counts once, and late payments are kept or recorded as a refund owed |
