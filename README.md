@@ -17,6 +17,7 @@ flowchart LR
     A ==>|Prisma| D[(PostgreSQL)]
     A ==>|creates orders| R[Razorpay]
     R ==>|"signed webhook: order paid"| A
+    A ==>|"every 5 min: checks pending orders"| R
 ```
 
 * **`web/`** is the Next.js frontend. Server data lives in TanStack Query, search filters live in the URL, and forms use React Hook Form with Zod.
@@ -30,6 +31,7 @@ flowchart LR
 3. Holds expire **by the clock**. Seats taken means paid bookings plus holds that have not expired yet, so seats free up the moment a hold runs out, without a background job.
 4. To pay, the API creates a Razorpay order with an amount it calculates itself. The customer pays in Razorpay's popup.
 5. **Only the webhook marks a booking paid, never the browser.** The API checks the signature, records the payment exactly once, and writes it to a double entry ledger. A payment that arrives after its hold expired is kept only if the seats are still free.
+6. **Webhooks can get lost, so the API also asks.** Every 5 minutes a reconciliation job asks Razorpay about pending orders and sends the answer through the same code as the webhook. In local testing it found 4 payments whose webhooks never arrived and confirmed them.
 
 ## Key decisions
 
@@ -46,11 +48,12 @@ flowchart LR
 | Cache cleared on logout | The next person on the same browser never sees the previous user's data |
 | Payments behind a small interface | Booking code never imports Razorpay. Tests use a fake that only replaces the network call, and another provider would be one new adapter |
 | Webhooks verified and idempotent | An HMAC signature over the raw body proves the sender. Providers deliver at least once, so a conditional update lets only the first delivery count |
+| Webhooks plus reconciliation | The webhook is fast but can fail, the reconciliation job is slow but reliable. Both use the same idempotent code, so a payment found by both is still recorded once |
 | Double entry ledger | Every payment is split into the host's share and the platform fee, debits always equal credits, and balances are calculated, never stored |
 
 ## Testing
 
-51 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments and ledger balance. CI runs lint, typecheck and all tests on every push.
+58 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks and ledger balance. CI runs lint, typecheck and all tests on every push.
 
 ## Run it locally
 
@@ -91,7 +94,7 @@ To run the tests, see [docs/testing.md](docs/testing.md).
 
 * Times are stored in UTC but shown in the viewer's time zone. The fix is a time zone per experience.
 * A late payment whose seats are gone is recorded in the ledger as a refund owed, but the refund itself is not automatic yet.
-* If a webhook is lost completely, the booking stays unpaid. The fix is reconciliation: regularly ask the provider for the real status of pending orders.
+* Reconciliation runs on a timer inside the API. With several servers each one runs it, which is safe because a payment can only be claimed once, but a single scheduled job would be cleaner.
 * Then frontend tests, an AWS deploy and a k6 load test.
 
 ## Author

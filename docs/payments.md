@@ -27,3 +27,11 @@ docker compose exec db psql -U app -d experiences -c 'SELECT account, direction,
 ```
 
 Each payment adds a cash debit, a host credit and a platform fee credit, and the debits always equal the credits.
+
+**6. Lost webhooks.** If a webhook never arrives (for example ngrok was off), the API fixes it by itself: every 5 minutes, and once at startup, it asks Razorpay about pending orders older than 2 minutes. Orders still unpaid after 24 hours are marked failed. To run it once by hand, from `api/`:
+
+```bash
+npm run reconcile
+```
+
+It prints how many payments it checked and what happened to each, for example `"outcomes": { "paid": 1 }`.
