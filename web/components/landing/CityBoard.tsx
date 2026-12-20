@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useCityCounts, useExperiences } from "@/lib/experiences";
-import { activityFor } from "@/lib/photos";
+import { photoFor } from "@/lib/photos";
 import { cn } from "@/lib/cn";
 import { formatDate, formatPrice } from "@/lib/format";
 import { SplitFlap } from "@/components/SplitFlap";
@@ -70,7 +70,7 @@ export function CityBoard() {
               className={cn("mt-4 transition-opacity duration-300", list.isPlaceholderData && "opacity-40")}
             >
               {list.data?.items.map((e) => {
-                const activity = activityFor(e.title);
+                const photo = photoFor(e);
                 return (
                   <li key={e.id} className="border-t border-paper/15 last:border-b">
                     <Link
@@ -78,8 +78,8 @@ export function CityBoard() {
                       className="group grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-1 py-4 focus-visible:outline-paper sm:grid-cols-[6rem_1fr_auto_6rem]"
                     >
                       <span className="relative row-span-2 aspect-4/3 overflow-hidden rounded-lg bg-paper/10 sm:row-span-1">
-                        {activity && (
-                          <Image src={activity.photo} alt="" fill sizes="6rem" className="object-cover" />
+                        {photo && (
+                          <Image src={photo} alt="" fill sizes="6rem" className="object-cover" />
                         )}
                       </span>
                       <span className="text-lg font-medium underline-offset-4 group-hover:underline">{e.title}</span>

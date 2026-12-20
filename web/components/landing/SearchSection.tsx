@@ -1,17 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { today } from "@/lib/dates";
 import { useCities } from "@/lib/experiences";
 import { useHydrated } from "@/lib/useHydrated";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
-
-// Today as YYYY-MM-DD in the visitor's own time zone. toISOString would give the UTC day.
-function today() {
-  const d = new Date();
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
 
 export function SearchSection() {
   const router = useRouter();

@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { ACTIVITIES, activityFor } from "@/lib/photos";
 import { toCents } from "@/lib/format";
-import { PhotoCard } from "./PhotoCard";
+import { PhotoCard } from "@/components/PhotoCard";
 
 const isPrice = (value: string) => /^\d{1,4}(\.\d{1,2})?$/.test(value);
 
@@ -68,7 +68,7 @@ export function HostPreview() {
             priceCents={cents}
             currency="EUR"
             durationMinutes={120}
-            activity={activityFor(kind)}
+            photo={activityFor(kind)?.photo}
           />
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import type { User } from "./types";
 import { LoginValues, RegisterValues } from "./schemas";
+import { clearRecent } from "./recent";
 import { useHydrated } from "./useHydrated";
 
 export function useMe() {
@@ -63,6 +64,7 @@ export function useLogout(){
       qc.setQueryData(["me"], null);
       // Everything else belonged to the previous user, so delete it.
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+      clearRecent();
     },
   })
 }

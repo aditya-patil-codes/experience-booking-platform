@@ -4,7 +4,8 @@ import { useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useFeatured } from "@/lib/useFeatured";
-import { PhotoCard } from "./PhotoCard";
+import { PhotoCard } from "@/components/PhotoCard";
+import { photoFor } from "@/lib/photos";
 
 const CARD = "w-[72vw] shrink-0 snap-start sm:w-72 lg:w-80";
 
@@ -52,10 +53,10 @@ export function JustAdded() {
                   <div className="mt-2 h-5 w-1/3 animate-pulse rounded-md bg-sand" />
                 </li>
               ))
-            : items.map(({ experience, activity }) => (
+            : items.map((experience) => (
                 <li key={experience.id} className={CARD}>
                   <Link href={`/experiences/${experience.id}`} className="group block">
-                    <PhotoCard {...experience} activity={activity} />
+                    <PhotoCard {...experience} photo={photoFor(experience)} />
                   </Link>
                 </li>
               ))}

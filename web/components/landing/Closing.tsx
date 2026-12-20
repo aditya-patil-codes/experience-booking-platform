@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import boat from "@/public/photos/boat.jpg";
-import { ACTIVITIES } from "@/lib/photos";
+import { PHOTOGRAPHERS } from "@/lib/photos";
 import { ButtonLink } from "@/components/ui/Button";
 
 export function Closing() {
@@ -57,7 +57,7 @@ export function Footer() {
         <a href="https://unsplash.com" className={link}>
           Unsplash
         </a>{" "}
-        by {ACTIVITIES.map((a) => a.by).join(", ")}.
+        by {PHOTOGRAPHERS.join(", ")}.
       </p>
     </footer>
   );

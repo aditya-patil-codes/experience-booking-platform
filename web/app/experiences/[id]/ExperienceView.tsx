@@ -1,15 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useExperience } from "@/lib/experiences";
 import { ApiError } from "@/lib/api";
+import { addRecent } from "@/lib/recent";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { BookingPanel } from "./BookingPanel";
 
 export function ExperienceView() {
   const { id } = useParams<{ id: string }>();
   const { data: experience, isPending, isError, error } = useExperience(id);
+
+  // Remember it for "Recently viewed", but only once we know it exists.
+  const loadedId = experience?.id;
+  useEffect(() => {
+    if (loadedId) addRecent(loadedId);
+  }, [loadedId]);
 
   if (isPending) return <p>Loading experience...</p>;
 

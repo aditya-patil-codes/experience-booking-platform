@@ -1,67 +1,125 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ExperienceCard, ExperienceCardSkeleton } from "@/components/ExperienceCard";
+import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+import { formatDay } from "@/lib/dates";
 import { useExperiences, type ExperienceFilters } from "@/lib/experiences";
-import { ExperienceCard } from "@/components/ExperienceCard";
-import { FiltersBar } from "./FiltersBar";
+import { EmptyResults } from "./EmptyResults";
+import { FiltersBar, SortPills } from "./FiltersBar";
 import { Pagination } from "./Pagination";
+import { RecentlyViewed } from "./RecentlyViewed";
+import { useFilters } from "./useFilters";
+
+export const GRID = "grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
+
+// "16 experiences for “food” in Berlin on Mon 4 Jan"
+function summary(total: number, { q, city, date }: ExperienceFilters) {
+  return [
+    total === 1 ? "1 experience" : `${total} experiences`,
+    q && `for “${q}”`,
+    city && `in ${city}`,
+    date && `on ${formatDay(date)}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 export function ExperiencesBrowser() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathName = usePathname();
+  const { filters, change } = useFilters();
+  const { data, isPending, isError, isPlaceholderData, refetch, isFetching } = useExperiences(filters);
+  const top = useRef<HTMLDivElement>(null);
+  const filtered = Boolean(filters.q || filters.city || filters.date);
 
-  // read: url -> filters
-  const filters: ExperienceFilters = {
-    q: searchParams.get("q") ?? undefined,
-    city: searchParams.get("city") ?? undefined,
-    sort: searchParams.get("sort") ?? undefined,
-    page: searchParams.get("page") ?? undefined,
-    date: searchParams.get("date") ?? undefined,
+  const goToPage = (page: number) => {
+    change({ page: page === 1 ? "" : String(page) });
+    top.current?.scrollIntoView(); // a new page starts at its first card
   };
-
-  // write: filter change -> url
-
-  function setParam(key: string, value: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(key, value);
-    else params.delete(key);
-    if (key != "page") params.delete("page");
-    const qs = params.toString();
-    router.push(qs ? `${pathName}?${qs}` : pathName, { scroll: false });
-  }
-
-  const { data, isPending, isError } = useExperiences(filters);
 
   return (
     <>
-      <FiltersBar filters={filters} onChange={setParam} />
-      {isPending ? (
-        <p>Loading experiences...</p>
-      ) : isError ? (
-        <p className="text-red-600">
-          Could not load experiences. Try again later.
-        </p>
-      ) : data.items.length === 0 ? (
-        <p>No experiences match your filters.</p>
-      ) : (
-        <>
-          <p className="mb-4 text-sm text-gray-600">{data.total} experiences</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((e) => (
-              <ExperienceCard key={e.id} experience={e} />
-            ))}
+      <FiltersBar filters={filters} change={change} total={isPlaceholderData ? undefined : data?.total} />
+
+      <div ref={top} className="mt-8 flex min-h-12 scroll-mt-20 flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p aria-live="polite" className="text-lg font-medium">
+            {data && !isPlaceholderData ? summary(data.total, filters) : isError ? "" : "Looking for experiences"}
+          </p>
+          {filtered && (
+            <button
+              type="button"
+              onClick={() => change({ q: "", city: "", date: "" })}
+              className="text-muted underline underline-offset-4 hover:text-ink"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+        <div className="max-md:hidden">
+          <SortPills sort={filters.sort} change={change} />
+        </div>
+      </div>
+
+      <div className="mt-6">
+        {isPending ? (
+          <ResultsSkeleton />
+        ) : isError ? (
+          <div className="max-w-xl py-10">
+            <h2 className="text-3xl font-bold">We could not load the experiences</h2>
+            <p className="mt-3 text-lg text-muted">Check your connection, then try again.</p>
+            <Button className="mt-7" status={isFetching ? "loading" : "idle"} loadingText="Trying again" onClick={() => refetch()}>
+              Try again
+            </Button>
           </div>
-          <Pagination
-            page={data.page}
-            totalPages={data.totalPages}
-            onChange={(p) => {
-              setParam("page", p === 1 ? "" : String(p));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        </>
-      )}
+        ) : data.total === 0 ? (
+          <EmptyResults filters={filters} change={change} />
+        ) : data.items.length === 0 ? (
+          <div className="max-w-xl py-10">
+            <h2 className="text-3xl font-bold">There is no page {data.page}</h2>
+            <p className="mt-3 text-lg text-muted">
+              {data.totalPages === 1 ? "Everything fits on one page." : `The last page is ${data.totalPages}.`}
+            </p>
+            <Button className="mt-7" onClick={() => goToPage(1)}>
+              Go to the first page
+            </Button>
+          </div>
+        ) : (
+          <>
+            {/* Filter reflow: cards that stay glide to their new place, others fade in and out. */}
+            <ul className={cn(GRID, "relative transition-opacity duration-200", isPlaceholderData && "opacity-60")}>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {data.items.map((e) => (
+                  <motion.li
+                    key={e.id}
+                    layout="position"
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.45, opacity: { duration: 0.2 } }}
+                  >
+                    <ExperienceCard experience={e} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+            <Pagination page={data.page} totalPages={data.totalPages} onChange={goToPage} />
+          </>
+        )}
+      </div>
+
+      <RecentlyViewed />
     </>
+  );
+}
+
+export function ResultsSkeleton() {
+  return (
+    <div className={GRID}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <ExperienceCardSkeleton key={i} />
+      ))}
+    </div>
   );
 }

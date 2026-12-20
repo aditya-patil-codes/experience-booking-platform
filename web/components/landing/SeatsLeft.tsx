@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/format";
 
 export function SeatsLeft() {
   const { items } = useFeatured();
-  const id = items[0]?.experience.id;
+  const id = items[0]?.id;
 
   return (
     <section aria-labelledby="seats-heading" className="relative mt-28 lg:mt-40">
