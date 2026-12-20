@@ -6,12 +6,25 @@ import { requireAuth, requireRole } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import type { Prisma } from "../../generated/prisma/client";
 import { seatsTakenBySlot } from "../services/bookings";
-import { clearExperienceImage, removeImage, setExperienceImage } from "../services/images";
+import { addGalleryImage, clearExperienceImage, removeGalleryImage, removeImage, setExperienceImage } from "../services/images";
 
 export const experiencesRouter = Router();
 
 const idSchema = z.uuid()
 const currencySchema = z.enum(["EUR","USD","INR","GBP"])
+
+// "Europe/Berlin" is fine, "Berlin" or "+01:00" is not. Node knows the full list.
+function isTimeZone(value: string) {
+  if (!/^[A-Za-z_]+\/[A-Za-z0-9_+\-/]+$/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const lines = z.array(z.string().trim().min(1).max(200)).max(12);
 
 const baseSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -20,10 +33,18 @@ const baseSchema = z.object({
   priceCents: z.number().int().min(0).max(1_000_000),
   currency: currencySchema,
   durationMinutes: z.number().int().min(15).max(1440),
+  timeZone: z.string().refine(isTimeZone, "Choose a time zone from the list"),
+  planSteps: lines,
+  included: lines,
+  meetingPoint: z.string().trim().max(200).nullable(),
 });
 
 const createSchema = baseSchema.extend({
-    currency: currencySchema.default("EUR")
+    currency: currencySchema.default("EUR"),
+    timeZone: baseSchema.shape.timeZone.default("Europe/Berlin"),
+    planSteps: lines.default([]),
+    included: lines.default([]),
+    meetingPoint: baseSchema.shape.meetingPoint.default(null),
 })
 
 const updateSchema = baseSchema.partial().refine((v)=> Object.keys(v).length >0 , "Provide at least one Field")
@@ -127,6 +148,7 @@ experiencesRouter.get("/", async (req, res) => {
         currency: true,
         durationMinutes: true,
         imageKey: true,
+        timeZone: true,
         host: { select: { name: true } },
         slots: {
           where: { startsAt: { gte: now } },
@@ -247,7 +269,7 @@ experiencesRouter.delete("/:id", requireAuth, requireRole("HOST"), async (req, r
     prisma.slot.deleteMany({ where: { experienceId: id } }),
     prisma.experience.delete({ where: { id } }),
   ]);
-  await removeImage(experience.imageKey);
+  await Promise.all([experience.imageKey, ...experience.galleryKeys].map(removeImage));
   res.status(204).end();
 });
 
@@ -274,6 +296,30 @@ experiencesRouter.delete("/:id/image", requireAuth, requireRole("HOST"), async (
   const id = idSchema.parse(req.params.id);
   const experience = await getOwnedExperience(id, req.user!.id);
   await clearExperienceImage(experience);
+  res.status(204).end();
+});
+
+// Add one more photo (owner only), at most MAX_GALLERY
+experiencesRouter.post(
+  "/:id/photos",
+  requireAuth,
+  requireRole("HOST"),
+  express.raw({ type: "image/*", limit: "8mb" }),
+  async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    await getOwnedExperience(id, req.user!.id);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new AppError(400, "Use a JPG, PNG or WebP photo", "INVALID_IMAGE");
+    }
+    const key = await addGalleryImage(id, req.body);
+    res.status(201).json({ key });
+  }
+);
+
+experiencesRouter.delete("/:id/photos/:key", requireAuth, requireRole("HOST"), async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  await getOwnedExperience(id, req.user!.id);
+  await removeGalleryImage(id, z.string().parse(req.params.key));
   res.status(204).end();
 });
 

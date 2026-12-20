@@ -124,6 +124,24 @@ describe("experiences", () => {
     expect(res.body.error.code).toBe("HAS_BOOKINGS");
   });
 
+  it("saves the plan, the meeting point and a real time zone", async () => {
+    const host = await loginAgent("HOST", "priya@example.com");
+    const details = {
+      timeZone: "Europe/Lisbon",
+      planSteps: ["Meet at the station", "Walk along the river"],
+      included: ["Coffee"],
+      meetingPoint: "Cais do Sodré",
+    };
+    const exp = await createExperience(host, details);
+    const res = await request(app).get(`/experiences/${exp.id}`);
+    expect(res.body.experience).toMatchObject(details);
+
+    for (const timeZone of ["Lisbon", "+01:00", "Europe/Nowhere"]) {
+      const bad = await host.patch(`/experiences/${exp.id}`).send({ timeZone });
+      expect(bad.status).toBe(400);
+    }
+  });
+
   it("finds every search word in any order, in the title, description or city", async () => {
     const host = await loginAgent("HOST", "priya@example.com");
     const walk = await createExperience(host, { title: "Old Town Food Walk", city: "Berlin" });

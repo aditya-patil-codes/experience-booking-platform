@@ -107,6 +107,29 @@ describe("experience images", () => {
     expect(files.size).toBe(0); // gone with the experience
   });
 
+  it("adds up to 4 more photos, even when 6 arrive at once", async () => {
+    const { host, id } = await setup();
+    const jpeg = await photo(50, 50).jpeg().toBuffer();
+    const add = () => host.post(`/experiences/${id}/photos`).set("Content-Type", "image/jpeg").send(jpeg);
+
+    const results = await Promise.all(Array.from({ length: 6 }, add));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 201, 201, 201, 409, 409]);
+    expect(files.size).toBe(4);
+
+    // Another host cannot delete it, not even through an experience of their own.
+    const key = results.find((r) => r.status === 201)!.body.key as string;
+    const other = await loginAgent("HOST", "other@example.com");
+    const theirs = await createExperience(other);
+    await other.delete(`/experiences/${id}/photos/${key}`).expect(403);
+    await other.delete(`/experiences/${theirs.id}/photos/${key}`).expect(204);
+    expect(files.has(key)).toBe(true);
+
+    await host.delete(`/experiences/${id}/photos/${key}`).expect(204);
+    expect(files.has(key)).toBe(false);
+    await host.delete(`/experiences/${id}`).expect(204);
+    expect(files.size).toBe(0);
+  });
+
   it("never reads files outside its own folder", async () => {
     await request(app).get("/images/..%2F..%2F.env").expect(404);
     await request(app).get("/images/package.json").expect(404);

@@ -45,6 +45,33 @@ export async function clearExperienceImage(experience: { id: string; imageKey: s
   await removeImage(experience.imageKey);
 }
 
+export const MAX_GALLERY = 4;
+
+export async function addGalleryImage(experienceId: string, upload: Buffer) {
+  const data = await cleanImage(upload);
+  const key = `${randomUUID()}.webp`;
+  await imageStorage.save(key, data);
+
+  // Check the limit and add the photo in one step, so two uploads at once cannot both
+  // take the last place.
+  const added = await prisma.$executeRaw`
+    UPDATE "Experience" SET "galleryKeys" = array_append("galleryKeys", ${key})
+    WHERE id = ${experienceId} AND cardinality("galleryKeys") < ${MAX_GALLERY}`;
+  if (added === 0) {
+    await removeImage(key);
+    throw new AppError(409, `You can add up to ${MAX_GALLERY} more photos`, "TOO_MANY_PHOTOS");
+  }
+  return key;
+}
+
+export async function removeGalleryImage(experienceId: string, key: string) {
+  const removed = await prisma.$executeRaw`
+    UPDATE "Experience" SET "galleryKeys" = array_remove("galleryKeys", ${key})
+    WHERE id = ${experienceId} AND ${key} = ANY("galleryKeys")`;
+  // Only delete the file when it really belonged to this experience.
+  if (removed > 0) await removeImage(key);
+}
+
 // A leftover file is harmless, so failing to delete one must not fail the request.
 export async function removeImage(key: string | null) {
   if (!key) return;

@@ -2,6 +2,8 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../lib/prisma";
+import type { Prisma } from "../../generated/prisma/client";
+import { ACTIVITIES, CITIES, type City } from "./seedData";
 
 // Small seeded random generator, so every run produces the same data
 function mulberry32(seed: number) {
@@ -19,38 +21,53 @@ function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(rand() * arr.length)]!;
 }
 
-const cities = ["Berlin", "Munich", "Hamburg", "Cologne", "Frankfurt", "Dublin", "Amsterdam", "Paris", "Barcelona", "Lisbon"];
-const activities = ["Food Walk", "Street Art Tour", "Pottery Workshop", "Bike Tour", "Cooking Class", "Photography Walk", "Wine Tasting", "Kayak Trip", "History Walk", "Coffee Roasting Class", "Sunrise Hike", "Boat Cruise"];
-const adjectives = ["Hidden", "Classic", "Local", "Evening", "Morning", "Family", "Private", "Sunset", "Historic", "Secret"];
-const durations = [60, 90, 120, 180, 240, 300];
 const DAY = 24 * 60 * 60 * 1000;
 
-type ExpRow = { id: string; hostId: string; title: string; description: string; city: string; priceCents: number; durationMinutes: number; createdAt: Date };
+type ExpRow = Prisma.ExperienceCreateManyInput & { id: string };
 type SlotRow = { id: string; experienceId: string; startsAt: Date; capacity: number };
 
-function buildRows(hostIds: string[], count: number, minSlots: number, maxSlots: number) {
+// The UTC moment of a wall clock time in a city. "7:00 in Lisbon" is not the same moment as
+// "7:00 in Berlin", and the difference changes with summer time, so we ask Intl.
+function zonedTime(daysAhead: number, hour: number, minute: number, timeZone: string) {
+  const day = new Date(Date.now() + daysAhead * DAY);
+  const guess = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour, minute);
+  const shown = new Date(guess).toLocaleString("sv-SE", { timeZone }); // "2027-01-04 08:00:00"
+  const offset = Date.parse(`${shown.replace(" ", "T")}Z`) - guess;
+  return new Date(guess - offset);
+}
+
+// Each host lives in one city and offers experiences there. The first round gives every city
+// every activity once, later rounds use the second title.
+function buildRows(hosts: { id: string; city: City }[], count: number, minSlots: number, maxSlots: number) {
   const experiences: ExpRow[] = [];
   const slots: SlotRow[] = [];
   for (let i = 0; i < count; i++) {
-    const city = pick(cities);
-    const activity = pick(activities);
-    const durationMinutes = pick(durations);
+    const host = hosts[i % hosts.length]!;
+    const round = Math.floor(i / hosts.length);
+    const activity = ACTIVITIES[round % ACTIVITIES.length]!;
+    const variant = Math.floor(round / ACTIVITIES.length) % 2;
+    const { city } = host;
     const id = randomUUID();
     experiences.push({
       id,
-      hostId: pick(hostIds),
-      title: `${pick(adjectives)} ${city} ${activity}`,
-      description: `A ${durationMinutes / 60} hour ${activity.toLowerCase()} in ${city}, guided by a friendly local host.`,
-      city,
-      priceCents: int(30, 300) * 50,
-      durationMinutes,
-      createdAt: new Date(Date.now() - int(0, 180) * DAY),
+      hostId: host.id,
+      title: activity.titles(city)[variant]!,
+      description: activity.about(city),
+      city: city.name,
+      timeZone: city.timeZone,
+      planSteps: activity.steps(city),
+      included: activity.included,
+      meetingPoint: city.meet[activity.meet],
+      priceCents: int(activity.price[0] * 2, activity.price[1] * 2) * 50,
+      durationMinutes: pick(activity.minutes),
+      createdAt: new Date(Date.now() - int(0, 180 * 24) * 60 * 60 * 1000),
     });
+    const days = new Set<number>(); // never two dates on the same day
     const n = int(minSlots, maxSlots);
-    for (let s = 0; s < n; s++) {
-      const start = new Date(Date.now() + int(1, 90) * DAY);
-      start.setUTCHours(int(8, 18), pick([0, 30]), 0, 0);
-      slots.push({ id: randomUUID(), experienceId: id, startsAt: start, capacity: int(4, 20) });
+    while (days.size < n) days.add(int(2, 75));
+    for (const d of days) {
+      const startsAt = zonedTime(d, pick(activity.hours), pick([0, 30]), city.timeZone);
+      slots.push({ id: randomUUID(), experienceId: id, startsAt, capacity: int(6, activity.maxGroup) });
     }
   }
   return { experiences, slots };
@@ -68,12 +85,17 @@ async function insertAll(rows: { experiences: ExpRow[]; slots: SlotRow[] }) {
 async function ensureUser(email: string, name: string, role: "HOST" | "CUSTOMER", passwordHash: string) {
   return prisma.user.upsert({
     where: { email },
-    update: {},
+    update: { name },
     create: { email, name, role, passwordHash },
   });
 }
 
+// Removes everything these hosts have, including bookings and payments made on it.
 async function wipeHostData(hostIds: string[]) {
+  const booking = { slot: { experience: { hostId: { in: hostIds } } } };
+  await prisma.ledgerEntry.deleteMany({ where: { payment: { booking } } });
+  await prisma.payment.deleteMany({ where: { booking } });
+  await prisma.booking.deleteMany({ where: booking });
   await prisma.slot.deleteMany({ where: { experience: { hostId: { in: hostIds } } } });
   await prisma.experience.deleteMany({ where: { hostId: { in: hostIds } } });
 }
@@ -84,18 +106,28 @@ async function main() {
 
   if (mode === "demo") {
     await ensureUser("demo@example.com", "Demo Customer", "CUSTOMER", passwordHash);
-    const hosts: { id: string }[] = [];
-    for (let i = 1; i <= 10; i++) {
-      hosts.push(await ensureUser(`host${i}@example.com`, `Host ${i}`, "HOST", passwordHash));
+    const hosts: { id: string; city: City }[] = [];
+    for (const [i, city] of CITIES.entries()) {
+      const user = await ensureUser(`host${i + 1}@example.com`, city.host, "HOST", passwordHash);
+      hosts.push({ id: user.id, city });
     }
-    const ids = hosts.map((h) => h.id);
-    await wipeHostData(ids);
-    await insertAll(buildRows(ids, 200, 3, 5));
-    console.log("Seeded 10 hosts, 1 customer, 200 experiences with slots.");
+    await wipeHostData(hosts.map((h) => h.id));
+    const rows = buildRows(hosts, 200, 3, 5);
+    await insertAll(rows);
+
+    // Some seats are taken already, or every date would look empty. CONFIRMED and not PAID,
+    // because no payment exists for them.
+    const guest = await ensureUser("guests@example.com", "Sample Guests", "CUSTOMER", passwordHash);
+    const bookings = rows.slots
+      .map((slot) => ({ slotId: slot.id, seats: Math.min(slot.capacity, int(0, Math.ceil(slot.capacity * 1.1))) }))
+      .filter((b) => b.seats > 0)
+      .map((b) => ({ ...b, userId: guest.id, status: "CONFIRMED" as const }));
+    await prisma.booking.createMany({ data: bookings });
+    console.log(`Seeded 10 hosts, 200 experiences, ${rows.slots.length} dates and ${bookings.length} sample bookings.`);
   } else if (mode === "bulk") {
     const host = await ensureUser("bulk-host@example.com", "Bulk Host", "HOST", passwordHash);
     await wipeHostData([host.id]);
-    await insertAll(buildRows([host.id], 20000, 2, 2));
+    await insertAll(buildRows(CITIES.map((city) => ({ id: host.id, city })), 20000, 2, 2));
     console.log("Seeded 20,000 bulk experiences with 40,000 slots.");
   } else if (mode === "clean") {
     const host = await prisma.user.findUnique({ where: { email: "bulk-host@example.com" } });
