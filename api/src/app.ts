@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import { experiencesRouter } from "./routes/experiences";
 import { bookingsRouter } from "./routes/bookings";
 import { bookmarksRouter } from "./routes/bookmarks";
+import { imagesRouter } from "./routes/images";
 import { webhooksRouter } from "./routes/webhooks";
 
 export const app = express();
@@ -29,6 +30,7 @@ app.use("/auth", authRouter);
 app.use("/experiences", experiencesRouter);
 app.use("/bookings", bookingsRouter); 
 app.use("/bookmarks", bookmarksRouter);
+app.use("/images", imagesRouter);
 
 app.use(notFound);
 app.use(errorHandler);

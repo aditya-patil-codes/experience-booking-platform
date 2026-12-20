@@ -33,7 +33,7 @@ bookingsRouter.get("/mine" , requireAuth , async(req,res)=>{
             slot:{
                 select:{
                     startsAt:true , 
-                    experience:{select:{id:true , title:true , city:true, priceCents:true, currency: true}} , 
+                    experience:{select:{id:true , title:true , city:true, priceCents:true, currency: true, imageKey: true}} , 
                 }
             }
         }

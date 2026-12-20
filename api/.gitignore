@@ -7,3 +7,5 @@ node_modules
 .agents
 skills-lock.json
 /generated/prisma
+# Photos uploaded during development
+/uploads

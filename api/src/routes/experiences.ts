@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../errors";
@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import type { Prisma } from "../../generated/prisma/client";
 import { seatsTakenBySlot } from "../services/bookings";
+import { clearExperienceImage, removeImage, setExperienceImage } from "../services/images";
 
 export const experiencesRouter = Router();
 
@@ -125,6 +126,7 @@ experiencesRouter.get("/", async (req, res) => {
         priceCents: true,
         currency: true,
         durationMinutes: true,
+        imageKey: true,
         host: { select: { name: true } },
         slots: {
           where: { startsAt: { gte: now } },
@@ -234,7 +236,7 @@ experiencesRouter.patch(
 // Delete (owner only, blocked if anyone has booked)
 experiencesRouter.delete("/:id", requireAuth, requireRole("HOST"), async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  await getOwnedExperience(id, req.user!.id);
+  const experience = await getOwnedExperience(id, req.user!.id);
 
   const bookings = await prisma.booking.count({ where: { slot: { experienceId: id } } });
   if (bookings > 0) {
@@ -245,6 +247,33 @@ experiencesRouter.delete("/:id", requireAuth, requireRole("HOST"), async (req, r
     prisma.slot.deleteMany({ where: { experienceId: id } }),
     prisma.experience.delete({ where: { id } }),
   ]);
+  await removeImage(experience.imageKey);
+  res.status(204).end();
+});
+
+// Set or replace the photo (owner only). The request body is the image file itself.
+// The login check comes before the parser, so strangers cannot make us read big files.
+experiencesRouter.put(
+  "/:id/image",
+  requireAuth,
+  requireRole("HOST"),
+  express.raw({ type: "image/*", limit: "8mb" }),
+  async (req, res) => {
+    const id = idSchema.parse(req.params.id);
+    const experience = await getOwnedExperience(id, req.user!.id);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      throw new AppError(400, "Use a JPG, PNG or WebP photo", "INVALID_IMAGE");
+    }
+    const imageKey = await setExperienceImage(experience, req.body);
+    res.json({ imageKey });
+  }
+);
+
+// Remove the photo (owner only)
+experiencesRouter.delete("/:id/image", requireAuth, requireRole("HOST"), async (req, res) => {
+  const id = idSchema.parse(req.params.id);
+  const experience = await getOwnedExperience(id, req.user!.id);
+  await clearExperienceImage(experience);
   res.status(204).end();
 });
 

@@ -25,6 +25,7 @@ bookmarksRouter.get("/", async (req, res) => {
           priceCents: true,
           currency: true,
           durationMinutes: true,
+          imageKey: true,
           host: { select: { name: true } },
           slots: {
             where: { startsAt: { gte: new Date() } },

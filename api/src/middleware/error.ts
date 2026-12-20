@@ -30,6 +30,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Thrown by the body parsers when a request is bigger than its limit
+  if ((err as { type?: string } | null)?.type === "entity.too.large") {
+    res.status(413).json({ error: { code: "TOO_LARGE", message: "This file is too large" } });
+    return;
+  }
+
   // Prisma unique-constraint violation (e.g. email already exists)
   if (
     typeof err === "object" &&

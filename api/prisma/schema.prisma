@@ -54,6 +54,7 @@ model Experience {
   priceCents      Int
   currency        String   @default("EUR")
   durationMinutes Int
+  imageKey        String? // file name in the image storage, null until the host adds a photo
   createdAt       DateTime @default(now())
   slots           Slot[]
   bookmarks       Bookmark[]
