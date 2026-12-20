@@ -5,6 +5,18 @@ import type { PaymentEvent } from "../payments/provider";
 import { seatsTaken } from "./bookings";
 import { recordPaymentReceived, recordRefundOwed } from "./ledger";
 
+// A failed lookup must not block paying: if Razorpay is down for a moment, we just
+// reopen the checkout as before. Razorpay never takes money twice for one order.
+async function fetchPaidEventSafely(orderId: string) {
+  try {
+    const event = await paymentProvider.fetchPaidEvent(orderId);
+    return event.type === "paid" ? event : null;
+  } catch (err) {
+    console.error(`Could not check order ${orderId} before paying`, err);
+    return null;
+  }
+}
+
 export async function startPayment(userId: string, bookingId: string) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
@@ -31,6 +43,17 @@ export async function startPayment(userId: string, bookingId: string) {
 
   // Paying twice (double click, reopened page) reuses the same order.
   let payment = booking.payment;
+
+  // The customer may have paid already while the webhook is late. Ask before reopening the
+  // checkout, because Razorpay refuses to open a paid order and shows an error screen.
+  if (payment) {
+    const paid = await fetchPaidEventSafely(payment.providerOrderId);
+    if (paid) {
+      await handlePaymentEvent(paid);
+      throw new AppError(409, "This booking is already paid", "ALREADY_PAID");
+    }
+  }
+
   if (!payment) {
     const { priceCents, currency } = booking.slot.experience;
     const amountCents = priceCents * booking.seats; // calculated here, never sent by the browser

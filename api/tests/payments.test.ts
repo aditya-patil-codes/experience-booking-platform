@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { prisma } from "../src/lib/prisma";
+import { paymentProvider } from "../src/payments";
+import type { FakeProvider } from "../src/payments/fake";
 import { resetDb, loginAgent, setupSlot } from "./helpers";
+
+const fake = paymentProvider as FakeProvider;
 
 async function holdTwoSeats() {
   const { slot } = await setupSlot(8); // experience price is 4500 cents
@@ -34,6 +38,23 @@ describe("payments", () => {
 
     expect(second.body.checkout.orderId).toBe(first.body.checkout.orderId);
     expect(await prisma.payment.count()).toBe(1);
+  });
+
+  it("confirms the booking instead of reopening an order that was already paid", async () => {
+    const { customer, bookingId } = await holdTwoSeats();
+    const first = await customer.post(`/bookings/${bookingId}/pay`).expect(200);
+    fake.markPaid(first.body.checkout.orderId, 9000); // paid, but the webhook is late
+
+    const res = await customer.post(`/bookings/${bookingId}/pay`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("ALREADY_PAID");
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { payment: { include: { ledgerEntries: true } } },
+    });
+    expect(booking?.status).toBe("PAID");
+    expect(booking?.payment?.ledgerEntries).toHaveLength(3);
   });
 
   it("does not let someone pay another person's booking", async () => {

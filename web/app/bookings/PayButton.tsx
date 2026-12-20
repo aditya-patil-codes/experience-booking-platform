@@ -62,10 +62,14 @@ export function PayButton({ booking }: { booking: MyBooking }) {
       setStage("idle"); // the popup is open now, so we are not "opening" anymore
     } catch (err) {
       setStage("idle");
+      const code = err instanceof ApiError ? err.code : null;
+      // For both codes useStartPayment refreshes the list, so the card updates by itself.
       setError(
-        err instanceof ApiError && err.code === "CANNOT_PAY"
-          ? "This hold has expired."
-          : "Could not start the payment, try again.",
+        code === "ALREADY_PAID"
+          ? "Already paid, updating your booking..."
+          : code === "CANNOT_PAY"
+            ? "This hold has expired."
+            : "Could not start the payment, try again.",
       );
     }
   };

@@ -59,7 +59,7 @@ export function useStartPayment() {
           method: "POST",
         })
       ).checkout,
-    // e.g. CANNOT_PAY because the hold just expired: refresh so the card shows it.
+    // CANNOT_PAY (the hold just expired) or ALREADY_PAID: refresh so the card shows it.
     onError: () => qc.invalidateQueries({ queryKey: ["bookings", "mine"] }),
   });
 }
