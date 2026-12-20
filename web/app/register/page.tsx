@@ -10,6 +10,7 @@ import { useRegister } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { nextPath } from "@/lib/nextPath";
 import { cn } from "@/lib/cn";
+import photo from "@/public/photos/wine-tasting-3.jpg";
 import { AuthCard } from "@/components/AuthCard";
 import { TextField } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -92,6 +93,7 @@ export default function RegisterPage() {
 
   return (
     <AuthCard
+      photo={photo}
       title="Create your account"
       subtitle="Book small group experiences, or host your own."
       footer={{ text: "Already have an account?", linkText: "Log in", href: "/login" }}

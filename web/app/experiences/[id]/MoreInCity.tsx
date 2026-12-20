@@ -19,7 +19,7 @@ export function MoreInCity({ city, currentId }: { city: string; currentId: strin
           See all {data?.total}
         </Link>
       </div>
-      <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-8 grid gap-x-6 gap-y-6 sm:gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {others.map((e, i) => (
           <li key={e.id} className={i === 2 ? "sm:max-lg:hidden" : undefined}>
             <ExperienceCard experience={e} />

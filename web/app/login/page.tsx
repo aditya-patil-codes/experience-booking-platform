@@ -8,6 +8,7 @@ import { loginSchema, type LoginValues } from "@/lib/schemas";
 import { useLogin } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { nextPath } from "@/lib/nextPath";
+import photo from "@/public/photos/cooking-class-3.jpg";
 import { AuthCard } from "@/components/AuthCard";
 import { TextField } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -46,6 +47,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard
+      photo={photo}
       title="Welcome back"
       subtitle="Log in to see your bookings and saved experiences."
       footer={{ text: "New to Wonderly?", linkText: "Create an account", href: "/register" }}

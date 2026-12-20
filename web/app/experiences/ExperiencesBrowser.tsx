@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
 import { useExperiences, type ExperienceFilters } from "@/lib/experiences";
+import { ActivityShortcuts } from "./ActivityShortcuts";
 import { EmptyResults } from "./EmptyResults";
 import { FiltersBar, SortPills } from "./FiltersBar";
 import { Pagination } from "./Pagination";
 import { RecentlyViewed } from "./RecentlyViewed";
 import { useFilters } from "./useFilters";
 
-export const GRID = "grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
+export const GRID = "grid gap-x-6 gap-y-6 sm:gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
 
 // "16 experiences for “food” in Berlin on Mon 4 Jan"
 function summary(total: number, { q, city, date }: ExperienceFilters) {
@@ -41,6 +42,8 @@ export function ExperiencesBrowser() {
   return (
     <>
       <FiltersBar filters={filters} change={change} total={isPlaceholderData ? undefined : data?.total} />
+
+      <ActivityShortcuts q={filters.q} change={change} />
 
       <div ref={top} className="mt-8 flex min-h-12 scroll-mt-20 flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

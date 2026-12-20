@@ -16,7 +16,7 @@ const QUESTIONS = [
   },
   {
     q: "Which time zone are the dates in?",
-    a: "Dates are shown in the time zone of your device. If you are booking a trip abroad, check the local time before you go.",
+    a: "Always the local time of the place, like on a train ticket. You do not need to convert anything.",
   },
   {
     q: "Is this a real booking site?",
@@ -28,7 +28,7 @@ export function Faq() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="mx-auto grid w-full max-w-6xl gap-10 px-5 pt-28 lg:grid-cols-[4fr_7fr] lg:pt-40"
+      className="mx-auto grid w-full max-w-6xl gap-10 px-5 pt-20 lg:grid-cols-[4fr_7fr] lg:pt-28"
     >
       <h2 id="faq-heading" className="text-4xl font-bold">
         Before you book

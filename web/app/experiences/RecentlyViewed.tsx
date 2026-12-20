@@ -23,7 +23,7 @@ export function RecentlyViewed() {
         {experiences.map((e) => (
           <li key={e.id} className="w-60 shrink-0 snap-start">
             <Link href={`/experiences/${e.id}`} className="group block rounded-2xl">
-              <PhotoCard {...e} photo={photoFor(e)} wide />
+              <PhotoCard {...e} photo={photoFor(e)} shape="wide" />
             </Link>
           </li>
         ))}

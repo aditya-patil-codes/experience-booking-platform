@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { StateMessage } from "@/components/StateMessage";
+import { Suggestions } from "@/components/Suggestions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { CollapseItem } from "@/components/ui/CollapseItem";
 import { PillGroup } from "@/components/ui/PillGroup";
@@ -50,9 +51,12 @@ export function BookingsView() {
   }
   if (bookings.data.length === 0) {
     return (
-      <StateMessage title="No bookings yet" text="Pick something you like, choose a date and hold your seats. It takes a minute.">
-        <ButtonLink href="/experiences">Explore experiences</ButtonLink>
-      </StateMessage>
+      <>
+        <StateMessage title="No bookings yet" text="Pick something you like, choose a date and hold your seats.">
+          <ButtonLink href="/experiences">Explore experiences</ButtonLink>
+        </StateMessage>
+        <Suggestions />
+      </>
     );
   }
   return <BookingList bookings={bookings.data} />;

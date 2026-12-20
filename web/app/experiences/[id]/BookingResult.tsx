@@ -41,9 +41,9 @@ export function BookingResult({ booking, justBooked, onStartOver }: Props) {
       </h2>
       <p className="mt-2 text-muted">
         {paid
-          ? `${seats} on ${formatDate(booking.slot.startsAt)}. You paid ${bookingTotal(booking)}.`
+          ? `${seats} on ${formatDate(booking.slot.startsAt, booking.slot.experience.timeZone)}. You paid ${bookingTotal(booking)}.`
           : held
-            ? `${seats} on ${formatDate(booking.slot.startsAt)}`
+            ? `${seats} on ${formatDate(booking.slot.startsAt, booking.slot.experience.timeZone)}`
             : refundOwed
               ? `Your payment of ${bookingTotal(booking)} arrived after the seats were gone. We owe you a refund.`
               : "The seats are back on sale and you paid nothing. You can choose a date again."}

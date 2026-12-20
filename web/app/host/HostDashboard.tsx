@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { useMyExperiences } from "@/lib/host";
 import { formatDate } from "@/lib/format";
 import type { HostExperience } from "@/lib/types";
-import { HostExperienceCard } from "./HostExperienceCard";
+import { HostExperienceRow } from "./HostExperienceRow";
 import { HostGate } from "./HostGate";
 import { SeatsBar } from "./SeatsBar";
 
@@ -84,7 +84,7 @@ function Loaded({ experiences }: { experiences: HostExperience[] }) {
                   href={`/host/experiences/${d.experience.id}`}
                   className="group grid items-center gap-x-8 gap-y-2 py-4 sm:grid-cols-[11rem_1fr_15rem]"
                 >
-                  <span className="text-lg font-medium">{formatDate(d.startsAt)}</span>
+                  <span className="text-lg font-medium">{formatDate(d.startsAt, d.experience.timeZone)}</span>
                   <span className="text-lg underline-offset-4 group-hover:underline">{d.experience.title}</span>
                   <SeatsBar taken={d.seatsTaken} capacity={d.capacity} />
                 </Link>
@@ -98,10 +98,10 @@ function Loaded({ experiences }: { experiences: HostExperience[] }) {
         <h2 id="all-heading" className="text-2xl font-bold">
           Your experiences ({experiences.length})
         </h2>
-        <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-4">
           {experiences.map((e) => (
-            <li key={e.id}>
-              <HostExperienceCard experience={e} />
+            <li key={e.id} className="border-t border-line last:border-b">
+              <HostExperienceRow experience={e} />
             </li>
           ))}
         </ul>

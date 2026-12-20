@@ -44,7 +44,7 @@ export function BookingChoices({ experience, flow }: Props) {
                       onChange={() => flow.chooseSlot(slot.id)}
                       className="size-4 accent-ink"
                     />
-                    {formatDate(slot.startsAt)}
+                    {formatDate(slot.startsAt, experience.timeZone)}
                   </span>
                   <span className={cn("text-sm", !soldOut && slot.seatsLeft <= 3 ? "font-medium text-accent" : "text-muted")}>
                     {soldOut ? "Sold out" : `${slot.seatsLeft} left`}
@@ -54,6 +54,7 @@ export function BookingChoices({ experience, flow }: Props) {
             );
           })}
         </ul>
+        <p className="mt-2 text-sm text-muted">Local time in {experience.city}</p>
       </fieldset>
 
       {/* Nothing to count when every date is sold out. */}

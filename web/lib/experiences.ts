@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import type { ExperienceListItem, Paginated } from "./types";
 import { ApiError } from "./api";
@@ -79,4 +79,15 @@ export const experienceQuery = (id: string) =>
 
 export function useExperience(id: string) {
   return useQuery(experienceQuery(id));
+}
+
+// Coming from a list, the browser already knows the title and the photo. Showing them at once
+// makes the page feel instant while the rest loads.
+export function useListPreview(id: string) {
+  const qc = useQueryClient();
+  for (const [, page] of qc.getQueriesData<Paginated<ExperienceListItem>>({ queryKey: ["experiences"] })) {
+    const found = page?.items.find((e) => e.id === id);
+    if (found) return found;
+  }
+  return qc.getQueryData<ExperienceListItem[]>(["bookmarks"])?.find((e) => e.id === id);
 }

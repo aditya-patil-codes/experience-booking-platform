@@ -49,7 +49,7 @@ export function BookingCard({ booking, past }: { booking: MyBooking; past: boole
           </span>
         </div>
 
-        <p className="mt-2 text-lg">{formatDate(startsAt)}</p>
+        <p className="mt-2 text-lg">{formatDate(startsAt, experience.timeZone)} <span className="text-base text-muted">local time</span></p>
         <p className="text-muted">
           {experience.city}, {booking.seats} {booking.seats === 1 ? "seat" : "seats"}
           {!ended && `, ${bookingTotal(booking)}`}

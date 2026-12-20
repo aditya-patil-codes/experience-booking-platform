@@ -75,6 +75,21 @@ export function photoFor(experience: { id: string; title: string; imageKey: stri
   return photos[sum % photos.length];
 }
 
+// Every photo of an experience, the main one first. The host's own photos, or else the stock ones.
+export function galleryFor(experience: {
+  id: string;
+  title: string;
+  imageKey: string | null;
+  galleryKeys: string[];
+}): PhotoSource[] {
+  const own = [experience.imageKey, ...experience.galleryKeys].filter((key) => key !== null);
+  if (own.length > 0) return own.map(imageUrl);
+  const activity = activityFor(experience.title);
+  const main = photoFor(experience);
+  if (!activity || !main) return [];
+  return [main, ...[activity.photo, ...activity.more.map((m) => m.photo)].filter((p) => p !== main)];
+}
+
 // Finds the activity by words in the title.
 export function activityFor(title: string) {
   const text = title.toLowerCase();

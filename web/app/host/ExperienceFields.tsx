@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { useCities } from "@/lib/experiences";
 import { formatDuration, toCents } from "@/lib/format";
 import { photoFor } from "@/lib/photos";
+import { allTimeZones } from "@/lib/timeZone";
 import { CURRENCIES, EXPERIENCE_SERVER_FIELDS, type ExperienceFormValues } from "@/lib/schemas";
 
 type FieldsProps = {
@@ -25,6 +26,7 @@ export function ExperienceFields({ register, errors, control }: FieldsProps) {
   const cities = useCities();
   const description = useWatch({ control, name: "description" }) ?? "";
   const minutes = useWatch({ control, name: "durationMinutes" });
+  const timeZone = useWatch({ control, name: "timeZone" });
 
   return (
     <>
@@ -37,7 +39,7 @@ export function ExperienceFields({ register, errors, control }: FieldsProps) {
       />
       <TextAreaField
         label="Description"
-        hint={`What happens, what is included and what to bring. ${description.length} of 5000 characters.`}
+        hint={`What makes it special, and what people should bring. ${description.length} of 5000 characters.`}
         error={errors.description?.message}
         {...register("description")}
       />
@@ -78,6 +80,39 @@ export function ExperienceFields({ register, errors, control }: FieldsProps) {
         error={errors.durationMinutes?.message}
         {...register("durationMinutes", { valueAsNumber: true })}
       />
+      <SelectField
+        label="Time zone"
+        hint="Where it takes place. All your dates are shown in this zone."
+        error={errors.timeZone?.message}
+        {...register("timeZone")}
+      >
+        {allTimeZones(timeZone).map((zone) => (
+          <option key={zone} value={zone}>
+            {zone.replaceAll("_", " ")}
+          </option>
+        ))}
+      </SelectField>
+      <TextAreaField
+        label="What you will do (optional)"
+        placeholder={"Meet at the market\nTaste five small dishes\nFinish with coffee"}
+        hint="One step per line, in order"
+        error={errors.plan?.message}
+        {...register("plan")}
+      />
+      <TextAreaField
+        label="What is included (optional)"
+        placeholder={"All food\nOne drink"}
+        hint="One thing per line"
+        className="min-h-28"
+        error={errors.included?.message}
+        {...register("included")}
+      />
+      <TextField
+        label="Meeting point (optional)"
+        placeholder="Main entrance of the station"
+        error={errors.meetingPoint?.message}
+        {...register("meetingPoint")}
+      />
     </>
   );
 }
@@ -100,7 +135,7 @@ export function ExperiencePreview({ control, id, photo }: PreviewProps) {
         currency={currency ?? "EUR"}
         durationMinutes={validMinutes(durationMinutes) ? durationMinutes : 120}
         photo={photo ?? photoFor({ id, title: name, imageKey: null })}
-        wide
+        shape="wide"
       />
     </div>
   );
@@ -111,7 +146,7 @@ export function showServerErrors(error: unknown, setError: UseFormSetError<Exper
   if (!(error instanceof ApiError) || error.status !== 400 || !error.details) return false;
   let shown = false;
   for (const d of error.details) {
-    const field = EXPERIENCE_SERVER_FIELDS[d.path];
+    const field = EXPERIENCE_SERVER_FIELDS[d.path.split(".")[0]!];
     if (field) {
       setError(field, { message: d.message });
       shown = true;

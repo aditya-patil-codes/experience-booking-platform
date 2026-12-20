@@ -10,10 +10,10 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { PhotoField } from "@/components/ui/PhotoField";
 import { photoErrorMessage, useCreateExperience, useUploadImage } from "@/lib/host";
-import { toCents } from "@/lib/format";
 import { experienceSchema, type ExperienceFormValues } from "@/lib/schemas";
 import { ExperienceFields, ExperiencePreview, showServerErrors } from "../ExperienceFields";
 import { HostGate } from "../HostGate";
+import { emptyForm, toApi } from "../experienceForm";
 
 export function NewExperienceForm() {
   return (
@@ -50,14 +50,13 @@ function Form() {
   } = useForm<ExperienceFormValues>({
     resolver: zodResolver(experienceSchema),
     mode: "onTouched",
-    // Smart defaults: the most common choices are already filled in.
-    defaultValues: { title: "", description: "", city: "", price: "", currency: "EUR", durationMinutes: 120 },
+    defaultValues: emptyForm(),
   });
 
-  const onSubmit = async ({ price, ...rest }: ExperienceFormValues) => {
+  const onSubmit = async (values: ExperienceFormValues) => {
     let id: string;
     try {
-      ({ id } = await create.mutateAsync({ ...rest, priceCents: toCents(price) }));
+      ({ id } = await create.mutateAsync(toApi(values)));
     } catch (err) {
       if (!showServerErrors(err, setError)) {
         setError("root", { message: "Could not create the experience. Check your connection and try again." });

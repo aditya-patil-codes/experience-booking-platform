@@ -102,12 +102,30 @@ export function useRemoveImage(id: string) {
   });
 }
 
+export function useAddPhoto(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api(`/experiences/${id}/photos`, { method: "POST", file }),
+    onSuccess: () => refreshExperience(qc, id),
+  });
+}
+
+export function useRemovePhoto(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) => api(`/experiences/${id}/photos/${key}`, { method: "DELETE" }),
+    onSuccess: () => refreshExperience(qc, id),
+  });
+}
+
 export function photoErrorMessage(error: Error) {
   switch (error instanceof ApiError ? error.code : null) {
     case "INVALID_IMAGE":
       return "We could not open this photo. Use a JPG, PNG or WebP file";
     case "TOO_LARGE":
       return "This photo is too large. Use one of 8 MB or less";
+    case "TOO_MANY_PHOTOS":
+      return "You already have 4 extra photos. Remove one first";
     default:
       return "Could not upload the photo. Check your connection and try again";
   }

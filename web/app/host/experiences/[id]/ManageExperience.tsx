@@ -68,12 +68,12 @@ function Manage({ id }: { id: string }) {
           <ul className="mt-4">
             <AnimatePresence initial={false}>
               {experience.slots.map((s) => (
-                <SlotRow key={s.id} experienceId={experience.id} slot={s} />
+                <SlotRow key={s.id} experienceId={experience.id} timeZone={experience.timeZone} slot={s} />
               ))}
             </AnimatePresence>
           </ul>
         </div>
-        <AddSlotForm experienceId={experience.id} />
+        <AddSlotForm experienceId={experience.id} timeZone={experience.timeZone} />
       </section>
 
       <section aria-labelledby="details-heading" className="mt-20">

@@ -49,7 +49,7 @@ export function HoldDemo() {
   return (
     <section
       aria-labelledby="hold-heading"
-      className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-28 lg:grid-cols-[5fr_6fr] lg:gap-20 lg:pt-40"
+      className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-20 lg:grid-cols-[5fr_6fr] lg:gap-20 lg:pt-28"
     >
       <div className="reveal">
         <h2 id="hold-heading" className="text-4xl font-bold sm:text-5xl">

@@ -17,6 +17,11 @@ export type Experience = {
   currency: string;
   durationMinutes: number;
   imageKey: string | null; // the host's own photo
+  galleryKeys: string[]; // up to 4 more
+  timeZone: string; // dates are shown in this zone
+  planSteps: string[];
+  included: string[];
+  meetingPoint: string | null;
   createdAt: string; // dates arrive as text in JSON
 };
 
@@ -35,6 +40,7 @@ export type ExperienceListItem = {
   currency: string;
   durationMinutes: number;
   imageKey: string | null;
+  timeZone: string;
   host: { name: string };
   slots: { startsAt: string }[]; // at most 1: the next upcoming slot
 };
@@ -70,7 +76,7 @@ export type MyBooking = Booking & {
   payment: { amountCents: number; currency: string; status: "PENDING" | "SUCCEEDED" | "FAILED" | "REFUNDED" } | null;
   slot: {
     startsAt: string;
-    experience: { id: string; title: string; city: string; priceCents: number; currency: string; imageKey: string | null };
+    experience: { id: string; title: string; city: string; priceCents: number; currency: string; imageKey: string | null; timeZone: string; meetingPoint: string | null };
   };
 };
 
@@ -91,6 +97,10 @@ export type NewExperience = {
   priceCents: number;
   currency: string;
   durationMinutes: number;
+  timeZone: string;
+  planSteps: string[];
+  included: string[];
+  meetingPoint: string | null;
 };
 
 // What POST /bookings/:id/pay returns: everything the checkout popup needs.

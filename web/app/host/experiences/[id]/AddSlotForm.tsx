@@ -9,9 +9,10 @@ import { FormError } from "@/components/ui/FormError";
 import { useAddSlot } from "@/lib/host";
 import { ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import { zonedToIso, zoneName } from "@/lib/timeZone";
 import { slotFormSchema, type SlotFormValues } from "@/lib/schemas";
 
-export function AddSlotForm({ experienceId }: { experienceId: string }) {
+export function AddSlotForm({ experienceId, timeZone }: { experienceId: string; timeZone: string }) {
   const addSlot = useAddSlot(experienceId);
 
   const {
@@ -26,13 +27,17 @@ export function AddSlotForm({ experienceId }: { experienceId: string }) {
   });
 
   const onSubmit = (values: SlotFormValues) => {
-    // "2026-12-20T10:00" is read as the host's local time, then sent as UTC.
-    const startsAt = new Date(values.startsAt).toISOString();
+    // "2026-12-20T10:00" means 10:00 where the experience takes place, wherever the host is now.
+    const startsAt = zonedToIso(values.startsAt, timeZone);
+    if (startsAt <= new Date().toISOString()) {
+      setError("startsAt", { message: "Choose a time in the future" });
+      return;
+    }
     addSlot.mutate(
       { startsAt, capacity: values.capacity },
       {
         onSuccess: () => {
-          toast.success(`${formatDate(startsAt)} is open for booking`);
+          toast.success(`${formatDate(startsAt, timeZone)} is open for booking`);
           // Clear the date but keep the seats: hosts often add several dates of the same size.
           reset({ startsAt: "", capacity: values.capacity });
         },
@@ -59,7 +64,7 @@ export function AddSlotForm({ experienceId }: { experienceId: string }) {
       <TextField
         label="Date and start time"
         type="datetime-local"
-        hint="In your own time zone"
+        hint={`Local time in ${zoneName(timeZone)}`}
         error={errors.startsAt?.message}
         {...register("startsAt")}
       />

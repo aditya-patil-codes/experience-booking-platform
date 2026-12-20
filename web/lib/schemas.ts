@@ -26,6 +26,14 @@ export type RegisterValues = z.infer<typeof registerSchema>;
 
 export const CURRENCIES = ["EUR", "USD", "INR", "GBP"] as const;
 
+export const toLines = (text: string) =>
+  text.split("\n").map((line) => line.trim()).filter(Boolean);
+
+const linesSchema = z
+  .string()
+  .refine((t) => toLines(t).length <= 12, "Use 12 lines or fewer")
+  .refine((t) => toLines(t).every((line) => line.length <= 200), "Keep each line under 200 characters");
+
 export const experienceSchema = z.object({
   title: z
     .string()
@@ -53,6 +61,11 @@ export const experienceSchema = z.object({
     .int("Use whole minutes, like 90")
     .min(15, "Use 15 minutes or more")
     .max(1440, "Use 1440 minutes (24 hours) or less"),
+  timeZone: z.string().min(1, "Choose a time zone"),
+  // Written as one line per item, sent to the API as a list.
+  plan: linesSchema,
+  included: linesSchema,
+  meetingPoint: z.string().trim().max(200, "Use 200 characters or fewer"),
 });
 
 export type ExperienceFormValues = z.infer<typeof experienceSchema>;
@@ -60,11 +73,7 @@ export type ExperienceFormValues = z.infer<typeof experienceSchema>;
 export const slotFormSchema = z.object({
   startsAt: z
     .string()
-    .min(1, "Choose a date and time")
-    .refine(
-      (v) => new Date(v).getTime() > Date.now(),
-      "Choose a time in the future",
-    ),
+    .min(1, "Choose a date and time"),
   capacity: z
     .number({ error: "Enter how many people can come" })
     .int("Use a whole number, like 8")
@@ -85,4 +94,8 @@ export const EXPERIENCE_SERVER_FIELDS: Record<
   priceCents: "price",
   currency: "currency",
   durationMinutes: "durationMinutes",
+  timeZone: "timeZone",
+  planSteps: "plan",
+  included: "included",
+  meetingPoint: "meetingPoint",
 };

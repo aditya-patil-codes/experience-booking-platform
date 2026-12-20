@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useFeatured } from "@/lib/useFeatured";
 import { PhotoCard } from "@/components/PhotoCard";
+import { setClickedCard } from "@/lib/clickedCard";
 import { photoFor } from "@/lib/photos";
 
 const CARD = "w-[72vw] shrink-0 snap-start sm:w-72 lg:w-80";
@@ -17,7 +18,7 @@ export function JustAdded() {
     rail.current?.scrollBy({ left: direction * rail.current.clientWidth * 0.7, behavior: "smooth" });
 
   return (
-    <section aria-labelledby="added-heading" className="pt-24 lg:pt-32">
+    <section aria-labelledby="added-heading" className="pt-20 lg:pt-28">
       <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5">
         <h2 id="added-heading" className="text-4xl font-bold sm:text-5xl">
           Just added
@@ -55,8 +56,12 @@ export function JustAdded() {
               ))
             : items.map((experience) => (
                 <li key={experience.id} className={CARD}>
-                  <Link href={`/experiences/${experience.id}`} className="group block">
-                    <PhotoCard {...experience} photo={photoFor(experience)} />
+                  <Link
+                    href={`/experiences/${experience.id}`}
+                    onNavigate={() => setClickedCard(experience)}
+                    className="group block"
+                  >
+                    <PhotoCard {...experience} photo={photoFor(experience)} morphId={experience.id} />
                   </Link>
                 </li>
               ))}

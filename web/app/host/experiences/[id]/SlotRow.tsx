@@ -9,13 +9,13 @@ import { formatDate } from "@/lib/format";
 import type { HostSlot } from "@/lib/types";
 import { SeatsBar } from "../../SeatsBar";
 
-export function SlotRow({ experienceId, slot }: { experienceId: string; slot: HostSlot }) {
+export function SlotRow({ experienceId, timeZone, slot }: { experienceId: string; timeZone: string; slot: HostSlot }) {
   const del = useDeleteSlot(experienceId);
 
   const remove = async () => {
     try {
       await del.mutateAsync(slot.id);
-      toast(`${formatDate(slot.startsAt)} removed`);
+      toast(`${formatDate(slot.startsAt, timeZone)} removed`);
     } catch (err) {
       toast.error(
         err instanceof ApiError && err.code === "HAS_BOOKINGS"
@@ -27,7 +27,7 @@ export function SlotRow({ experienceId, slot }: { experienceId: string; slot: Ho
 
   return (
     <CollapseItem className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 border-t border-line py-4 sm:grid-cols-[11rem_1fr_auto]">
-      <span className="text-lg font-medium">{formatDate(slot.startsAt)}</span>
+      <span className="text-lg font-medium">{formatDate(slot.startsAt, timeZone)}</span>
       <SeatsBar taken={slot.seatsTaken} capacity={slot.capacity} className="max-sm:order-last max-sm:col-span-2" />
       {slot.seatsTaken > 0 ? (
         <span className="text-sm text-muted">Has bookings</span>

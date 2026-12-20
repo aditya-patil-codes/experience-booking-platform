@@ -19,6 +19,8 @@ const body = Familjen_Grotesk({
 });
 
 export const metadata: Metadata = {
+  // Share images need a full address. Set SITE_URL when the site is deployed.
+  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
   title: { default: "Wonderly", template: "%s · Wonderly" },
   description: "Book small group tours and classes from local hosts.",
 };

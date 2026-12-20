@@ -5,34 +5,39 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Clock, MapPin, UserRound } from "lucide-react";
 import { BookmarkButton } from "@/components/BookmarkButton";
-import { Photo } from "@/components/Photo";
 import { StateMessage } from "@/components/StateMessage";
 import { Accordion } from "@/components/ui/Accordion";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { clearClickedCard } from "@/lib/clickedCard";
 import { ApiError } from "@/lib/api";
-import { useExperience } from "@/lib/experiences";
+import { useExperience, useListPreview } from "@/lib/experiences";
 import { formatDate, formatDuration, formatPrice } from "@/lib/format";
-import { photoFor } from "@/lib/photos";
+import { galleryFor } from "@/lib/photos";
 import { addRecent } from "@/lib/recent";
 import type { ExperienceDetail } from "@/lib/types";
 import { BookingChoices, BookingSubmit } from "./BookingForm";
 import { BookingResult } from "./BookingResult";
 import { ExperienceSkeleton } from "./ExperienceSkeleton";
 import { MoreInCity } from "./MoreInCity";
+import { PhotoGallery } from "./PhotoGallery";
+import { Plan } from "./Plan";
 import { useBookingFlow } from "./useBookingFlow";
 
 export function ExperienceView() {
   const { id } = useParams<{ id: string }>();
   const { data: experience, isPending, isError, error, refetch } = useExperience(id);
+  const preview = useListPreview(id);
 
   // Remember it for "Recently viewed", but only once we know it exists.
   const loadedId = experience?.id;
   useEffect(() => {
-    if (loadedId) addRecent(loadedId);
+    if (!loadedId) return;
+    addRecent(loadedId);
+    clearClickedCard(); // used once: the next page must not show this photo
   }, [loadedId]);
 
-  if (isPending) return <ExperienceSkeleton />;
+  if (isPending) return <ExperienceSkeleton preview={preview} />;
 
   if (isError) {
     const missing = error instanceof ApiError && (error.status === 404 || error.status === 400);
@@ -66,15 +71,14 @@ const GOOD_TO_KNOW = [
     a: "Yes, until you pay. Cancelling a paid booking is not possible in the app yet.",
   },
   {
-    q: "Are the times in my time zone?",
-    a: "Yes, dates are shown in the time zone of your device. If the experience is abroad, check the local time before you go.",
+    q: "Which time zone are the dates in?",
+    a: "Always the local time of the place, like on a train ticket. You do not need to convert anything.",
   },
 ];
 
 function Loaded({ experience }: { experience: ExperienceDetail }) {
   const flow = useBookingFlow(experience);
   const [sheet, setSheet] = useState(false);
-  const photo = photoFor(experience);
   const hasDates = experience.slots.length > 0;
   const soldOut = hasDates && !flow.slot;
 
@@ -97,13 +101,10 @@ function Loaded({ experience }: { experience: ExperienceDetail }) {
         {/* The panel starts next to the photo, so the price and dates are on the first screen. */}
         <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_24rem] lg:gap-x-16">
           <div>
-            {photo && (
-              <div className="relative mb-12 aspect-4/3 overflow-hidden rounded-3xl bg-sand">
-                <Photo src={photo} alt="" preload sizes="(min-width: 1024px) 45rem, 100vw" className="object-cover" />
-              </div>
-            )}
-            <h2 className="text-2xl font-bold">What you will do</h2>
+            <PhotoGallery id={experience.id} title={experience.title} photos={galleryFor(experience)} />
+            <h2 className="text-2xl font-bold">About this experience</h2>
             <p className="mt-4 max-w-[62ch] text-lg leading-relaxed whitespace-pre-line">{experience.description}</p>
+            <Plan experience={experience} />
             <h2 className="mt-14 text-2xl font-bold">Good to know</h2>
             <div className="mt-2">
               <Accordion items={GOOD_TO_KNOW} />
@@ -149,7 +150,7 @@ function Loaded({ experience }: { experience: ExperienceDetail }) {
         <div className="sticky bottom-0 z-30 -mx-5 mt-12 flex items-center justify-between gap-4 border-t border-line bg-paper/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
           <div>
             <p className="font-medium">{formatPrice(experience.priceCents, experience.currency)} per seat</p>
-            <p className="text-sm text-muted">{formatDate(flow.slot.startsAt)}</p>
+            <p className="text-sm text-muted">{formatDate(flow.slot.startsAt, experience.timeZone)}</p>
           </div>
           <BottomSheet
             open={sheet}

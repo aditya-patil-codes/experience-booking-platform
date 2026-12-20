@@ -23,7 +23,7 @@ export function CityBoard() {
   return (
     <section
       aria-labelledby="city-heading"
-      className="mt-28 bg-ink py-20 text-paper [--flap-bg:#322e29] lg:mt-40 lg:py-28"
+      className="mt-20 bg-ink py-16 text-paper [--flap-bg:#322e29] lg:mt-28 lg:py-24"
     >
       <div className="mx-auto max-w-6xl px-5">
         <h2 id="city-heading" className="text-3xl font-bold sm:text-4xl">
@@ -67,26 +67,31 @@ export function CityBoard() {
               {current.count} {current.count === 1 ? "experience" : "experiences"} in {current.city} with open dates
             </p>
             <ul
-              className={cn("mt-4 transition-opacity duration-300", list.isPlaceholderData && "opacity-40")}
+              className={cn(
+                "mt-6 grid gap-x-6 gap-y-8 transition-opacity duration-300 sm:grid-cols-3",
+                list.isPlaceholderData && "opacity-40",
+              )}
             >
               {list.data?.items.map((e) => {
                 const photo = photoFor(e);
                 return (
-                  <li key={e.id} className="border-t border-paper/15 last:border-b">
-                    <Link
-                      href={`/experiences/${e.id}`}
-                      className="group grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-1 py-4 focus-visible:outline-paper sm:grid-cols-[6rem_1fr_auto_6rem]"
-                    >
-                      <span className="relative row-span-2 aspect-4/3 overflow-hidden rounded-lg bg-paper/10 sm:row-span-1">
+                  <li key={e.id}>
+                    <Link href={`/experiences/${e.id}`} className="group block rounded-2xl focus-visible:outline-paper">
+                      <span className="relative block aspect-4/3 overflow-hidden rounded-2xl bg-paper/10">
                         {photo && (
-                          <Photo src={photo} alt="" sizes="6rem" className="object-cover" />
+                          <Photo
+                            src={photo}
+                            alt=""
+                            sizes="(min-width: 640px) 25rem, 100vw"
+                            className="object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.04]"
+                          />
                         )}
                       </span>
-                      <span className="text-lg font-medium underline-offset-4 group-hover:underline">{e.title}</span>
-                      <span className="text-paper/75 max-sm:col-start-2">
-                        {e.slots[0] && `Next: ${formatDate(e.slots[0].startsAt)}`}
+                      <span className="mt-4 block text-lg font-medium">{e.title}</span>
+                      <span className="mt-1 flex justify-between gap-4 text-paper/75">
+                        <span>{e.slots[0] && formatDate(e.slots[0].startsAt, e.timeZone)}</span>
+                        <span>{formatPrice(e.priceCents, e.currency)}</span>
                       </span>
-                      <span className="max-sm:col-start-2 sm:text-right">{formatPrice(e.priceCents, e.currency)}</span>
                     </Link>
                   </li>
                 );

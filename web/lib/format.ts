@@ -6,8 +6,11 @@ export function formatPrice(cents: number, currency: string) {
   );
 }
 
-export function formatDate(iso: string) {
+// Always in the time zone of the place, like on a train ticket. A 7:00 hike in Lisbon is
+// 7:00 for everyone who looks at it, wherever they are.
+export function formatDate(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat(LOCALE, {
+    timeZone,
     weekday: "short",
     day: "numeric",
     month: "short",

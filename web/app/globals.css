@@ -175,6 +175,30 @@
   }
 }
 
+/* Photo transition: the card's photo grows into the large photo on the experience page. */
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+::view-transition-image-pair(.morph) {
+  overflow: clip;
+  border-radius: 1.25rem;
+}
+/* Both photos fill the moving box, so a square photo does not stretch into a wide one. */
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* People who ask their system for less motion get the result without the movement. */
 @media (prefers-reduced-motion: reduce) {
   *,

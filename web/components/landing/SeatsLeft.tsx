@@ -12,7 +12,7 @@ export function SeatsLeft() {
   const id = items[0]?.id;
 
   return (
-    <section aria-labelledby="seats-heading" className="relative mt-28 lg:mt-40">
+    <section aria-labelledby="seats-heading" className="relative mt-20 lg:mt-28">
       <div className="relative h-[26rem] sm:h-[34rem] lg:h-[44rem]">
         <Image
           src={sunriseHike}
@@ -52,15 +52,15 @@ function LiveDates({ id }: { id: string }) {
         {data.slots.slice(0, 3).map((slot) => (
           <li key={slot.id}>
             <div className="flex justify-between gap-4">
-              <span>{formatDate(slot.startsAt)}</span>
+              <span>{formatDate(slot.startsAt, data.timeZone)}</span>
               <span className="tabular-nums">
                 {slot.seatsLeft} of {slot.capacity} left
               </span>
             </div>
             <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-accent"
-                style={{ width: `${(slot.seatsLeft / slot.capacity) * 100}%` }}
+                className="h-full rounded-full bg-ink"
+                style={{ width: `${(1 - slot.seatsLeft / slot.capacity) * 100}%` }}
               />
             </div>
           </li>

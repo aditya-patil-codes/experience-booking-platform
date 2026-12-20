@@ -11,7 +11,7 @@ export function ActivityIndex() {
   const [active, setActive] = useState(ACTIVITIES[0]!);
 
   return (
-    <section aria-labelledby="activity-heading" className="mx-auto w-full max-w-6xl px-5 pt-28 lg:pt-40">
+    <section aria-labelledby="activity-heading" className="mx-auto w-full max-w-6xl px-5 pt-20 lg:pt-28">
       <h2 id="activity-heading" className="max-w-[16ch] text-4xl font-bold sm:text-5xl">
         What do you feel like doing?
       </h2>

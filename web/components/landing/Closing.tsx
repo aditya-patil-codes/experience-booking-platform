@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/Button";
 
 export function Closing() {
   return (
-    <section aria-labelledby="closing-heading" className="mx-auto w-full max-w-6xl px-5 pt-28 lg:pt-40">
+    <section aria-labelledby="closing-heading" className="mx-auto w-full max-w-6xl px-5 pt-20 lg:pt-28">
       <div className="grid overflow-hidden rounded-[2rem] bg-ink text-paper lg:grid-cols-[6fr_7fr]">
         <div className="flex flex-col justify-center p-8 sm:p-14">
           <h2 id="closing-heading" className="text-4xl font-bold sm:text-5xl">

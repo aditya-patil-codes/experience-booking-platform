@@ -25,7 +25,7 @@ export function HostPreview() {
   const title = `Evening ${kind} in ${place}`;
 
   return (
-    <section aria-labelledby="host-heading" className="mt-28 bg-sand py-20 lg:mt-40 lg:py-28">
+    <section aria-labelledby="host-heading" className="mt-20 bg-sand py-16 lg:mt-28 lg:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-[1fr_20rem] lg:gap-24">
         <div>
           <h2 id="host-heading" className="text-4xl font-bold sm:text-5xl">

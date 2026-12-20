@@ -13,6 +13,7 @@ export default function ExperiencesPage() {
           <>
             {/* Same heights as the real filters, so the cards do not move when they load. */}
             <div aria-hidden className="h-[4.625rem] animate-pulse rounded-xl bg-sand" />
+            <div className="mt-6 h-28" />
             <div className="mt-8 h-12" />
             <div className="mt-6">
               <ResultsSkeleton />

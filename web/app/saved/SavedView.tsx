@@ -3,12 +3,13 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ExperienceCard, ExperienceCardSkeleton } from "@/components/ExperienceCard";
 import { StateMessage } from "@/components/StateMessage";
+import { Suggestions } from "@/components/Suggestions";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useMe } from "@/lib/auth";
 import { useBookmarks } from "@/lib/bookmarks";
 import { loginHref } from "@/lib/nextPath";
 
-const GRID = "mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
+const GRID = "mt-8 grid gap-x-6 gap-y-6 sm:gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
 
 export function SavedView() {
   const me = useMe();
@@ -46,9 +47,12 @@ export function SavedView() {
   }
   if (saved.data.length === 0) {
     return (
-      <StateMessage title="Nothing saved yet" text="Tap the heart on an experience you like. It will wait for you here.">
-        <ButtonLink href="/experiences">Find something you like</ButtonLink>
-      </StateMessage>
+      <>
+        <StateMessage title="Nothing saved yet" text="Tap the heart on an experience you like. It will wait for you here.">
+          <ButtonLink href="/experiences">Find something you like</ButtonLink>
+        </StateMessage>
+        <Suggestions />
+      </>
     );
   }
 
