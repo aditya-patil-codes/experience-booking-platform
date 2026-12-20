@@ -17,6 +17,7 @@ export function ExperiencesBrowser() {
     city: searchParams.get("city") ?? undefined,
     sort: searchParams.get("sort") ?? undefined,
     page: searchParams.get("page") ?? undefined,
+    date: searchParams.get("date") ?? undefined,
   };
 
   // write: filter change -> url

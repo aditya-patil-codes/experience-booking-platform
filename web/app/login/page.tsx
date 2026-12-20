@@ -1,12 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { loginSchema, type LoginValues } from "@/lib/schemas";
 import { useLogin } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { AuthCard } from "@/components/AuthCard";
+import { TextField } from "@/components/ui/Field";
+import { Button } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,69 +21,62 @@ export default function LoginPage() {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    // Inline validation: check a field when the user leaves it, then on every key after that.
+    mode: "onTouched",
+  });
 
   const onSubmit = (values: LoginValues) => {
     login.mutate(values, {
-      onSuccess: () => router.push("/"),
+      onSuccess: ({ user }) => {
+        toast.success(`Welcome back, ${user.name}`);
+        router.push("/");
+      },
       onError: (err) => {
         const message =
-          err instanceof ApiError && err.status == 401
-            ? "Wrong Email or Password"
-            : "Something went wrong, Try again.";
+          err instanceof ApiError && err.status === 401
+            ? "That email and password do not match. Check for typos, or create an account below."
+            : "We could not reach Wonderly. Check your connection and try again.";
         setError("root", { message });
       },
     });
   };
 
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Log in</h1>
+    <AuthCard
+      title="Welcome back"
+      subtitle="Log in to see your bookings and saved experiences."
+      footer={{ text: "New to Wonderly?", linkText: "Create an account", href: "/register" }}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register("password")}
+        />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <div>
-          <input
-            {...register("email")}
-            type="email"
-            placeholder="Email"
-            className="w-full rounded border p-2"
-          />
-          {errors.email && (
-            <p className="text-sm text-red-600">{errors.email.message}</p>
-          )}
-        </div>
+        <FormError message={errors.root?.message} />
 
-        <div>
-          <input
-            {...register("password")}
-            type="password"
-            placeholder="Password"
-            className="w-full rounded border p-2"
-          />
-          {errors.password && (
-            <p className="text-sm text-red-600">{errors.password.message}</p>
-          )}
-        </div>
-
-        {errors.root && (
-          <p className="text-sm text-red-600">{errors.root.message}</p>
-        )}
-
-        <button
+        <Button
           type="submit"
-          disabled={login.isPending}
-          className="rounded bg-black p-2 text-white disabled:opacity-50"
+          size="lg"
+          className="mt-1 w-full"
+          status={login.isPending ? "loading" : "idle"}
+          loadingText="Logging in"
         >
-          {login.isPending ? "Logging in..." : "Log in"}
-        </button>
+          Log in
+        </Button>
       </form>
-
-      <p className="mt-4 text-sm">
-        No account?{" "}
-        <Link href="/register" className="underline">
-          Register
-        </Link>
-      </p>
-    </main>
+    </AuthCard>
   );
 }

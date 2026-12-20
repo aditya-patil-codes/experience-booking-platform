@@ -1,18 +1,30 @@
-import Link from "next/link";
+import { ActivityIndex } from "@/components/landing/ActivityIndex";
+import { CityBoard } from "@/components/landing/CityBoard";
+import { Closing, Footer } from "@/components/landing/Closing";
+import { Faq } from "@/components/landing/Faq";
+import { Hero } from "@/components/landing/Hero";
+import { HoldDemo } from "@/components/landing/HoldDemo";
+import { HostPreview } from "@/components/landing/HostPreview";
+import { JustAdded } from "@/components/landing/JustAdded";
+import { SearchSection } from "@/components/landing/SearchSection";
+import { SeatsLeft } from "@/components/landing/SeatsLeft";
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl p-8">
-      <h1 className="text-4xl font-bold">Wonderly</h1>
-      <p className="mt-4 text-lg text-gray-600">
-        Book small group tours and classes from local hosts.
-      </p>
-      <Link
-        href="/experiences"
-        className="mt-6 inline-block rounded bg-black px-4 py-2 text-white"
-      >
-        Browse experiences
-      </Link>
-    </main>
+    <>
+      <main>
+        <Hero />
+        <SearchSection />
+        <JustAdded />
+        <ActivityIndex />
+        <CityBoard />
+        <HoldDemo />
+        <SeatsLeft />
+        <HostPreview />
+        <Faq />
+        <Closing />
+      </main>
+      <Footer />
+    </>
   );
 }

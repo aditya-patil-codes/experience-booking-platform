@@ -45,6 +45,14 @@ export function FiltersBar({ filters, onChange }: Props) {
         ))}
       </select>
 
+      <input
+        type="date"
+        aria-label="Date"
+        value={filters.date ?? ""}
+        onChange={(e) => onChange("date", e.target.value)}
+        className="rounded border p-2"
+      />
+
       <select
         value={filters.sort ?? ""}
         onChange={(e) => onChange("sort", e.target.value)}

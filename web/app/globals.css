@@ -1,1 +1,188 @@
-@import "tailwindcss";  
+@import "tailwindcss";
+
+/*
+  Design tokens. Every color, font and curve the app uses is defined once here,
+  so pages never invent their own. Tailwind turns each one into classes:
+  --color-ink becomes text-ink, bg-ink, border-ink and so on.
+*/
+@theme {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+
+  /* Warm neutrals taken from daylight travel photos, plus one terracotta accent. */
+  --color-paper: #fbfaf7; /* page background */
+  --color-surface: #ffffff; /* cards, inputs, menus */
+  --color-sand: #f3efe7; /* quiet panels and hover fills */
+  --color-line: #e5dfd4; /* borders */
+  --color-ink: #1d1b18; /* main text */
+  --color-muted: #6a645b; /* secondary text, 5.6:1 on paper */
+  --color-accent: #b3452a; /* primary actions, 5.5:1 with white text */
+  --color-accent-strong: #933720; /* hover and pressed */
+  --color-accent-soft: #f7e7e0; /* selected backgrounds */
+  --color-success: #286b45; /* 5.5:1 on success-soft */
+  --color-success-soft: #e3f1e8;
+  --color-danger: #b42318;
+  --color-danger-soft: #fbe8e6;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* One visible focus style for every control, only for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Underline sweep: the line grows from the left on hover, and stays on the current page. */
+.nav-link {
+  position: relative;
+  padding-block: 0.25rem;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 280ms var(--ease-out-soft);
+}
+.nav-link:hover::after,
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Origin aware menu: Radix tells us where the trigger is, so the menu grows out of it. */
+.menu-content {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+.menu-content[data-state="open"] {
+  animation: menu-in 180ms var(--ease-out-soft);
+}
+.menu-content[data-state="closed"] {
+  animation: menu-out 120ms var(--ease-in-soft);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Split flap board. Every tile is two halves of one letter, cut along the middle. */
+.flap-board {
+  display: flex;
+  gap: 0.07em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.flap-tile {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 0.72;
+  perspective: 4em;
+  container-type: size;
+}
+.flap-half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  text-align: center;
+  font-size: 76cqh;
+  color: var(--flap-ink, var(--color-paper));
+  background: var(--flap-bg, var(--color-ink));
+  backface-visibility: hidden;
+}
+.flap-top {
+  top: 0;
+  line-height: 100cqh;
+  border-radius: 8cqh 8cqh 0 0;
+}
+.flap-bottom {
+  top: calc(50% + 0.5px);
+  line-height: 0;
+  border-radius: 0 0 8cqh 8cqh;
+  filter: brightness(1.12);
+}
+.flap-fold {
+  transform-origin: bottom;
+  animation: flap-fold 70ms ease-in both;
+}
+.flap-land {
+  transform-origin: top;
+  animation: flap-land 70ms 35ms ease-out both;
+}
+@keyframes flap-fold {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes flap-land {
+  from {
+    transform: rotateX(90deg);
+  }
+}
+
+/* Scroll reveal: pure CSS, tied to the scroll position. Browsers without it, and people who
+   want less motion, simply see the content. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.2;
+    transform: translateY(2.5rem);
+  }
+}
+
+/* People who ask their system for less motion get the result without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,23 +1,24 @@
 // writing zod schemas
 import z from "zod";
 import { toCents } from "./format";
+// Each message says how to fix the problem, not only what is wrong.
 export const loginSchema = z.object({
-  email: z.email("Enter a Valid Email"),
-  password: z.string().min(1, "Password is Required"),
+  email: z.email("Enter your email, like name@example.com"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 export const registerSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Name is Required")
-    .max(80, "Max 80 characters"),
-  email: z.email("Enter a valid Email"),
+    .min(1, "Enter your name, so hosts know who is coming")
+    .max(80, "Use 80 characters or fewer"),
+  email: z.email("Enter your email, like name@example.com"),
   password: z
     .string()
-    .min(8, "At least 8 characters are required")
-    .max(72, "Max 72 characters"),
-  role: z.enum(["CUSTOMER", "HOST"]),
+    .min(8, "Use at least 8 characters")
+    .max(72, "Use 72 characters or fewer"),
+  role: z.enum(["CUSTOMER", "HOST"], "Choose how you want to use Wonderly"),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;

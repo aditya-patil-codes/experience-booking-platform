@@ -1,12 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { Check, Compass, House } from "lucide-react";
 import { registerSchema, type RegisterValues } from "@/lib/schemas";
 import { useRegister } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { AuthCard } from "@/components/AuthCard";
+import { TextField } from "@/components/ui/Field";
+import { Button } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
 
 const FIELDS = ["name", "email", "password", "role"] as const;
 
@@ -14,6 +20,21 @@ const FIELDS = ["name", "email", "password", "role"] as const;
 function isField(path: string): path is keyof RegisterValues {
   return (FIELDS as readonly string[]).includes(path);
 }
+
+const ROLES = [
+  {
+    value: "CUSTOMER",
+    title: "I want to book",
+    text: "Find and book small group experiences.",
+    Icon: Compass,
+  },
+  {
+    value: "HOST",
+    title: "I want to host",
+    text: "List your experiences and dates.",
+    Icon: House,
+  },
+] as const;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,20 +44,29 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
+    mode: "onTouched",
+    // Smart default: most people sign up to book.
     defaultValues: { role: "CUSTOMER" },
   });
 
+  // useWatch re-renders only when the role changes, so the selected card updates.
+  const role = useWatch({ control, name: "role" });
+
   const onSubmit = (values: RegisterValues) => {
     registerUser.mutate(values, {
-      onSuccess: () => router.push("/"),
+      onSuccess: ({ user }) => {
+        toast.success(`Your account is ready, ${user.name}`);
+        router.push(user.role === "HOST" ? "/host" : "/experiences");
+      },
       onError: (err) => {
         // 409: the email already has an account.
         if (err instanceof ApiError && err.status === 409) {
           setError("email", {
-            message: "An account with this email already exists",
+            message: "This email already has an account. Log in instead, or use another email.",
           });
           return;
         }
@@ -51,82 +81,87 @@ export default function RegisterPage() {
           }
           if (shown) return;
         }
-        // Anything else (network down, 500): general message at the bottom.
-        setError("root", { message: "Something went wrong, try again." });
+        // Anything else (network down, 500): general message above the button.
+        setError("root", {
+          message: "We could not reach Wonderly. Check your connection and try again.",
+        });
       },
     });
   };
 
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Create account</h1>
+    <AuthCard
+      title="Create your account"
+      subtitle="Book small group experiences, or host your own."
+      footer={{ text: "Already have an account?", linkText: "Log in", href: "/login" }}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+        <fieldset>
+          <legend className="text-sm font-medium">How will you use Wonderly?</legend>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {ROLES.map(({ value, title, text, Icon }) => {
+              const selected = role === value;
+              return (
+                // Selected state: border, fill and a check, so the choice is clear without color alone.
+                <label
+                  key={value}
+                  className={cn(
+                    "relative flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 transition-colors duration-200",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
+                    selected
+                      ? "border-ink bg-sand"
+                      : "border-line bg-surface hover:border-muted/50",
+                  )}
+                >
+                  <input type="radio" value={value} className="sr-only" {...register("role")} />
+                  <Icon className="size-5" aria-hidden />
+                  <span className="mt-2 font-medium">{title}</span>
+                  <span className="text-sm text-muted">{text}</span>
+                  {selected && (
+                    <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-ink text-paper">
+                      <Check className="size-3" strokeWidth={3} aria-hidden />
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-        <div>
-          <input
-            {...register("name")}
-            type="text"
-            placeholder="Name"
-            className="w-full rounded border p-2"
-          />
-          {errors.name && (
-            <p className="text-sm text-red-600">{errors.name.message}</p>
-          )}
-        </div>
+        <TextField
+          label="Name"
+          autoComplete="name"
+          error={errors.name?.message}
+          {...register("name")}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 8 characters."
+          error={errors.password?.message}
+          {...register("password")}
+        />
 
-        <div>
-          <input
-            {...register("email")}
-            type="email"
-            placeholder="Email"
-            className="w-full rounded border p-2"
-          />
-          {errors.email && (
-            <p className="text-sm text-red-600">{errors.email.message}</p>
-          )}
-        </div>
+        <FormError message={errors.root?.message} />
 
-        <div>
-          <input
-            {...register("password")}
-            type="password"
-            placeholder="Password (at least 8 characters)"
-            className="w-full rounded border p-2"
-          />
-          {errors.password && (
-            <p className="text-sm text-red-600">{errors.password.message}</p>
-          )}
-        </div>
-
-        <div>
-          <select {...register("role")} className="w-full rounded border p-2">
-            <option value="CUSTOMER">I want to book experiences</option>
-            <option value="HOST">I want to host experiences</option>
-          </select>
-          {errors.role && (
-            <p className="text-sm text-red-600">{errors.role.message}</p>
-          )}
-        </div>
-
-        {errors.root && (
-          <p className="text-sm text-red-600">{errors.root.message}</p>
-        )}
-
-        <button
+        <Button
           type="submit"
-          disabled={registerUser.isPending}
-          className="rounded bg-black p-2 text-white disabled:opacity-50"
+          size="lg"
+          className="mt-1 w-full"
+          status={registerUser.isPending ? "loading" : "idle"}
+          loadingText="Creating your account"
         >
-          {registerUser.isPending ? "Creating account..." : "Create account"}
-        </button>
+          Create account
+        </Button>
       </form>
-
-      <p className="mt-4 text-sm">
-        Already have an account?{" "}
-        <Link href="/login" className="underline">
-          Log in
-        </Link>
-      </p>
-    </main>
+    </AuthCard>
   );
 }

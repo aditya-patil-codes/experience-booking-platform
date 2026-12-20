@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
 import type { User } from "./types";
 import { LoginValues, RegisterValues } from "./schemas";
+import { useHydrated } from "./useHydrated";
 
 export function useMe() {
-  return useQuery({
+  const hydrated = useHydrated();
+  const me = useQuery({
     queryKey: ["me"],
     queryFn: async () => {
       try {
@@ -17,6 +19,14 @@ export function useMe() {
     },
     retry: false,
   });
+
+  // The server always renders "pending", because it does not know the user. React wakes the
+  // page up in pieces, so the navbar can finish loading "me" before a later piece starts.
+  // That piece must still say "pending" in its first render, or it will not match the HTML.
+  return {
+    data: hydrated ? me.data : undefined,
+    isPending: !hydrated || me.isPending,
+  };
 }
 
 export function useLogin(){
@@ -46,9 +56,13 @@ export function useLogout(){
   const qc = useQueryClient() ; 
   return useMutation({
     mutationFn : () => api("/auth/logout" , {method : "POST"}) , 
-    onSuccess: () => {
-      qc.clear();
+    onSuccess: async () => {
+      // Stop a running "who am I" request from putting the old user back.
+      await qc.cancelQueries({ queryKey: ["me"] });
+      // Change "me" in place, never remove it: the navbar is watching this exact entry.
       qc.setQueryData(["me"], null);
+      // Everything else belonged to the previous user, so delete it.
+      qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
     },
   })
 }

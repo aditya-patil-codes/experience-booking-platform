@@ -11,12 +11,30 @@ export type ExperienceFilters = {
   maxPrice?: string;
   sort?: string;
   page?: string;
+  limit?: string;
+  date?: string; // one day as YYYY-MM-DD, in the visitor's own time zone
 };
+
+// Turns "2026-12-24" into the start and end of that day. Null when the text is not a date.
+function dayRange(date: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const start = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(`${date}T23:59:59`);
+  const now = new Date();
+  return { from: start < now ? now : start, to: end }; // today starts now, not at midnight
+}
 
 function toQueryString(filters: ExperienceFilters) {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
+  const { date, ...rest } = filters;
+  for (const [key, value] of Object.entries(rest)) {
     if (value) params.set(key, value);
+  }
+  const range = date ? dayRange(date) : null;
+  if (range) {
+    params.set("from", range.from.toISOString());
+    params.set("to", range.to.toISOString());
   }
   return params.toString();
 }
@@ -32,13 +50,21 @@ export function useExperiences(filters: ExperienceFilters) {
   });
 }
 
+type CityCount = { city: string; count: number };
+
+const citiesQuery = {
+  queryKey: ["cities"],
+  queryFn: () => api<{ cities: string[]; counts: CityCount[] }>("/experiences/cities"),
+  staleTime: 5 * 60_000,
+};
+
+// Both hooks share one request. `select` picks the part each of them needs.
 export function useCities() {
-  return useQuery({
-    queryKey: ["cities"],
-    queryFn: async () =>
-      (await api<{ cities: string[] }>("/experiences/cities")).cities,
-    staleTime: 5 * 60_000,
-  });
+  return useQuery({ ...citiesQuery, select: (d) => d.cities });
+}
+
+export function useCityCounts() {
+  return useQuery({ ...citiesQuery, select: (d) => d.counts });
 }
 
 export function useExperience(id: string) {
