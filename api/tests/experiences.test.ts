@@ -140,6 +140,10 @@ describe("experiences", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.cities).toEqual(["Berlin", "Lisbon"]);
+    expect(res.body.counts).toEqual([
+      { city: "Berlin", count: 2 },
+      { city: "Lisbon", count: 1 },
+    ]);
   });
 
   it("shows seats left per slot, ignoring expired holds", async () => {

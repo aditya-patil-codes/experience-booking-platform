@@ -144,13 +144,17 @@ experiencesRouter.get("/", async (req, res) => {
 
 // cities that have something bookable 
 experiencesRouter.get("/cities", async (_req,res)=>{
-  const rows = await prisma.experience.findMany({
-    where:{slots:{some:{startsAt:{gte:new Date()}}}},
-    distinct:["city"],
-    select:{city:true},
-    orderBy: {city: "asc"}
-  })
-  res.json({cities:rows.map((r)=>r.city)})
+  // One grouped query gives every city and how many experiences it has.
+  const rows = await prisma.experience.groupBy({
+    by: ["city"],
+    where: { slots: { some: { startsAt: { gte: new Date() } } } },
+    _count: { _all: true },
+    orderBy: { city: "asc" },
+  });
+  res.json({
+    cities: rows.map((r) => r.city),
+    counts: rows.map((r) => ({ city: r.city, count: r._count._all })),
+  });
 })
 
 
