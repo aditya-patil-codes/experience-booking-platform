@@ -124,6 +124,20 @@ describe("experiences", () => {
     expect(res.body.error.code).toBe("HAS_BOOKINGS");
   });
 
+  it("finds every search word in any order, in the title, description or city", async () => {
+    const host = await loginAgent("HOST", "priya@example.com");
+    const walk = await createExperience(host, { title: "Old Town Food Walk", city: "Berlin" });
+    const other = await createExperience(host, { title: "Old Town Food Walk", city: "Lisbon" });
+    await addSlot(host, walk.id);
+    await addSlot(host, other.id);
+
+    const found = await request(app).get("/experiences").query({ q: "berlin  WALK food" });
+    expect(found.body.items.map((e: { id: string }) => e.id)).toEqual([walk.id]);
+
+    const none = await request(app).get("/experiences").query({ q: "berlin kayak" });
+    expect(none.body.total).toBe(0);
+  });
+
   it("lists cities with upcoming slots, sorted and without duplicates", async () => {
     const host = await loginAgent("HOST", "priya@example.com");
 

@@ -89,11 +89,15 @@ experiencesRouter.get("/", async (req, res) => {
         ...(f.maxPrice !== undefined && { lte: f.maxPrice }),
       },
     }),
+    // Every word must appear somewhere, in any order: "berlin food" finds "Local Berlin Food Walk".
     ...(f.q && {
-      OR: [
-        { title: { contains: f.q, mode: "insensitive" } },
-        { description: { contains: f.q, mode: "insensitive" } },
-      ],
+      AND: f.q.split(/\s+/).slice(0, 8).map((word) => ({
+        OR: [
+          { title: { contains: word, mode: "insensitive" as const } },
+          { description: { contains: word, mode: "insensitive" as const } },
+          { city: { contains: word, mode: "insensitive" as const } },
+        ],
+      })),
     }),
     slots: {
       some: { startsAt: { gte: f.from ?? now, ...(f.to && { lte: f.to }) } },
