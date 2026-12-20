@@ -28,6 +28,8 @@ bookingsRouter.get("/mine" , requireAuth , async(req,res)=>{
         where:{userId:req.user!.id} , 
         orderBy:{createdAt:"desc"} , 
         include:{
+            // The amount of the payment itself: the host may change the price later.
+            payment:{select:{amountCents:true, currency:true, status:true}},
             slot:{
                 select:{
                     startsAt:true , 

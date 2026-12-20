@@ -41,6 +41,7 @@ model User {
   createdAt    DateTime     @default(now())
   experiences  Experience[]
   bookings     Booking[]
+  bookmarks    Bookmark[]
 }
 
 model Experience {
@@ -55,11 +56,24 @@ model Experience {
   durationMinutes Int
   createdAt       DateTime @default(now())
   slots           Slot[]
+  bookmarks       Bookmark[]
 
   @@index([city])
   @@index([hostId])
   @@index([city, priceCents])
   @@index([createdAt])
+}
+
+// An experience a customer saved. The pair is the primary key, so saving twice is impossible.
+model Bookmark {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@id([userId, experienceId])
+  @@index([experienceId])
 }
 
 model Slot {

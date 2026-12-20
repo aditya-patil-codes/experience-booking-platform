@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import request from "supertest";
 import { app } from "../src/app";
 import { prisma } from "../src/lib/prisma";
-import { resetDb, loginAgent, createExperience, addSlot } from "./helpers";
+import { resetDb, setupSlot, loginAgent, createExperience, addSlot } from "./helpers";
 import { seatsTaken } from "../src/services/bookings";
 
 async function setup(capacity: number) {
@@ -84,6 +84,25 @@ describe("bookings", () => {
     const first = await a.post("/bookings").send({ slotId: slot.id, seats: 1 }).expect(201);
     const res = await b.post(`/bookings/${first.body.booking.id}/cancel`);
     expect(res.status).toBe(404);
+  });
+
+  it("never cancels a booking that gets paid while the cancel is running", async () => {
+    const { slot } = await setupSlot(5);
+    const customer = await loginAgent("CUSTOMER", "race@example.com");
+    const held = await customer.post("/bookings").send({ slotId: slot.id, seats: 1 }).expect(201);
+    const id = held.body.booking.id as string;
+
+    // The cancel reads PENDING, and the payment arrives right after that read.
+    const stale = await prisma.booking.findUnique({ where: { id } });
+    await prisma.booking.update({ where: { id }, data: { status: "PAID" } });
+    const read = vi.spyOn(prisma.booking, "findUnique").mockResolvedValueOnce(stale as never);
+
+    const res = await customer.post(`/bookings/${id}/cancel`);
+    expect(read).toHaveBeenCalled();
+    read.mockRestore();
+
+    expect(res.status).toBe(409);
+    expect((await prisma.booking.findUnique({ where: { id } }))?.status).toBe("PAID");
   });
 
   it("does not cancel a paid booking", async () => {

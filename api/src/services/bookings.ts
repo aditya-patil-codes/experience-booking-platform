@@ -105,17 +105,20 @@ export async function cancelBooking(userId: string, bookingId: string) {
   if (!booking || booking.userId !== userId) {
     throw new AppError(404, "Booking not found", "NOT_FOUND");
   }
-  if (booking.status !== "PENDING") {
+  // Check and change in one step. A payment can arrive at any moment, and a paid
+  // booking must never be overwritten with CANCELLED.
+  const { count } = await prisma.booking.updateMany({
+    where: { id: bookingId, status: "PENDING" },
+    data: { status: "CANCELLED" },
+  });
+  if (count === 0) {
     throw new AppError(
       409,
       "Only unpaid holds can be cancelled for now",
       "CANNOT_CANCEL"
     );
   }
-  return prisma.booking.update({
-    where: { id: bookingId },
-    data: { status: "CANCELLED" }
-  });
+  return { ...booking, status: "CANCELLED" as const };
 }
 
 export function withEffectiveStatus<
