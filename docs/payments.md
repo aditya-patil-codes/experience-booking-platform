@@ -18,7 +18,7 @@ Webhooks did not arrive through a free Cloudflare quick tunnel in my testing, bu
 * Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
 * Event: `order.paid`
 
-**4. Pay.** Log in as `demo@example.com`, book a seat, open My bookings and click Pay. Use a test card from Razorpay's "Test Card Details" page. The booking shows "confirming" until the webhook arrives, then turns Paid.
+**4. Pay.** Log in as `demo@example.com`, book a seat, open My bookings and click Pay. Choose Card and use `4100 2800 0000 1007` with any future date, any CVV and `1234` as the OTP. Test cards from outside India are refused with "International cards are not supported", unless Razorpay has enabled them for your account. The booking shows "confirming" until the webhook arrives, then turns Paid.
 
 **5. Check the ledger** from the repo root:
 

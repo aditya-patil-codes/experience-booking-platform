@@ -49,11 +49,12 @@ flowchart LR
 | Payments behind a small interface | Booking code never imports Razorpay. Tests use a fake that only replaces the network call, and another provider would be one new adapter |
 | Webhooks verified and idempotent | An HMAC signature over the raw body proves the sender. Providers deliver at least once, so a conditional update lets only the first delivery count |
 | Webhooks plus reconciliation | The webhook is fast but can fail, the reconciliation job is slow but reliable. Both use the same idempotent code, so a payment found by both is still recorded once |
+| Uploaded photos are redrawn, never stored as sent | Opening and saving our own copy proves it is a real image, keeps it small and removes hidden data like the GPS position |
 | Double entry ledger | Every payment is split into the host's share and the platform fee, debits always equal credits, and balances are calculated, never stored |
 
 ## Testing
 
-65 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks and ledger balance. CI runs lint, typecheck and all tests on every push.
+71 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks, photo uploads and ledger balance. CI runs lint, typecheck and all tests on every push.
 
 ## Run it locally
 
@@ -95,6 +96,7 @@ To run the tests, see [docs/testing.md](docs/testing.md).
 * Times are stored in UTC but shown in the viewer's time zone. The fix is a time zone per experience.
 * A late payment whose seats are gone is recorded in the ledger as a refund owed, but the refund itself is not automatic yet.
 * Reconciliation runs on a timer inside the API. With several servers each one runs it, which is safe because a payment can only be claimed once, but a single scheduled job would be cleaner.
+* Uploaded photos are stored on the API server's own disk. Storage sits behind a small interface, so the deploy can switch to S3 with one new class.
 * Then frontend tests, an AWS deploy and a k6 load test.
 
 ## Author
