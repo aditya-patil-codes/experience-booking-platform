@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Clock, MapPin, UserRound } from "lucide-react";
 import { BookmarkButton } from "@/components/BookmarkButton";
+import { Photo } from "@/components/Photo";
 import { StateMessage } from "@/components/StateMessage";
 import { Accordion } from "@/components/ui/Accordion";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -99,7 +99,7 @@ function Loaded({ experience }: { experience: ExperienceDetail }) {
           <div>
             {photo && (
               <div className="relative mb-12 aspect-4/3 overflow-hidden rounded-3xl bg-sand">
-                <Image src={photo} alt="" fill preload placeholder="blur" sizes="(min-width: 1024px) 45rem, 100vw" className="object-cover" />
+                <Photo src={photo} alt="" preload sizes="(min-width: 1024px) 45rem, 100vw" className="object-cover" />
               </div>
             )}
             <h2 className="text-2xl font-bold">What you will do</h2>

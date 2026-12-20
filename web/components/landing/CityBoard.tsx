@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useCityCounts, useExperiences } from "@/lib/experiences";
 import { photoFor } from "@/lib/photos";
 import { cn } from "@/lib/cn";
 import { formatDate, formatPrice } from "@/lib/format";
+import { Photo } from "@/components/Photo";
 import { SplitFlap } from "@/components/SplitFlap";
 
 const MAX_CITIES = 10;
@@ -79,7 +79,7 @@ export function CityBoard() {
                     >
                       <span className="relative row-span-2 aspect-4/3 overflow-hidden rounded-lg bg-paper/10 sm:row-span-1">
                         {photo && (
-                          <Image src={photo} alt="" fill sizes="6rem" className="object-cover" />
+                          <Photo src={photo} alt="" sizes="6rem" className="object-cover" />
                         )}
                       </span>
                       <span className="text-lg font-medium underline-offset-4 group-hover:underline">{e.title}</span>

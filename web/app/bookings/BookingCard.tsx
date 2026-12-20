@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, CircleSlash, Clock, Undo2, type LucideIcon } from "lucide-react";
+import { Photo } from "@/components/Photo";
 import { PendingBooking } from "@/components/booking/PendingBooking";
 import { bookingTotal } from "@/lib/bookings";
 import { cn } from "@/lib/cn";
@@ -33,7 +33,7 @@ export function BookingCard({ booking, past }: { booking: MyBooking; past: boole
       )}
     >
       <div className={cn("relative aspect-21/9 overflow-hidden rounded-2xl bg-sand sm:aspect-4/3", ended && "opacity-60 grayscale")}>
-        {photo && <Image src={photo} alt="" fill sizes="(min-width: 640px) 13rem, 100vw" className="object-cover" />}
+        {photo && <Photo src={photo} alt="" sizes="(min-width: 640px) 13rem, 100vw" className="object-cover" />}
       </div>
 
       <div className="flex min-w-0 flex-col">

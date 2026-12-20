@@ -1,4 +1,4 @@
-import Image, { type StaticImageData } from "next/image";
+import { Photo, type PhotoSource } from "@/components/Photo";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatPrice } from "@/lib/format";
 
@@ -8,7 +8,7 @@ type Props = {
   priceCents: number;
   currency: string;
   durationMinutes: number;
-  photo?: StaticImageData;
+  photo?: PhotoSource;
   wide?: boolean; // 4:3 for grids, 4:5 for the tall cards on the landing page
   heading?: "h2" | "h3";
   note?: string; // one extra line, for example the next date
@@ -20,11 +20,9 @@ export function PhotoCard({ title, city, priceCents, currency, durationMinutes, 
     <>
       <div className={cn("relative overflow-hidden rounded-2xl bg-sand", wide ? "aspect-4/3" : "aspect-4/5")}>
         {photo ? (
-          <Image
+          <Photo
             src={photo}
             alt=""
-            fill
-            placeholder="blur"
             sizes={wide ? "(min-width: 1024px) 23rem, (min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 25rem, 75vw"}
             className="object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.04]"
           />

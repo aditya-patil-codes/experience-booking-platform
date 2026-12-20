@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useWatch, type Control, type FieldErrors, type UseFormRegister, type UseFormSetError } from "react-hook-form";
+import type { PhotoSource } from "@/components/Photo";
 import { PhotoCard } from "@/components/PhotoCard";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { ApiError } from "@/lib/api";
@@ -30,7 +31,7 @@ export function ExperienceFields({ register, errors, control }: FieldsProps) {
       <TextField
         label="Title"
         placeholder="Old Town Food Walk"
-        hint="Say what people will do. Words like food walk or pottery workshop also choose your photo."
+        hint="Say what people will do, so they find it in the search."
         error={errors.title?.message}
         {...register("title")}
       />
@@ -82,7 +83,10 @@ export function ExperienceFields({ register, errors, control }: FieldsProps) {
 }
 
 // Live preview: exactly the card customers see, while the host is typing.
-export function ExperiencePreview({ control, id }: { control: Control<ExperienceFormValues>; id: string }) {
+// `photo` is the host's own photo. Without one, the title chooses a stock photo.
+type PreviewProps = { control: Control<ExperienceFormValues>; id: string; photo?: PhotoSource };
+
+export function ExperiencePreview({ control, id, photo }: PreviewProps) {
   const { title, city, price, currency, durationMinutes } = useWatch({ control });
   const name = title?.trim() || "Your title";
 
@@ -95,7 +99,7 @@ export function ExperiencePreview({ control, id }: { control: Control<Experience
         priceCents={price && /^\d+(\.\d{1,2})?$/.test(price.trim()) ? toCents(price) : 0}
         currency={currency ?? "EUR"}
         durationMinutes={validMinutes(durationMinutes) ? durationMinutes : 120}
-        photo={photoFor({ id, title: name })}
+        photo={photo ?? photoFor({ id, title: name, imageKey: null })}
         wide
       />
     </div>

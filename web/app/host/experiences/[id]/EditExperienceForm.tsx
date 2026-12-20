@@ -8,8 +8,10 @@ import { FormError } from "@/components/ui/FormError";
 import { useUpdateExperience } from "@/lib/host";
 import { centsToAmount, toCents } from "@/lib/format";
 import { experienceSchema, type ExperienceFormValues } from "@/lib/schemas";
+import { imageUrl } from "@/lib/image";
 import type { HostExperience, NewExperience } from "@/lib/types";
 import { ExperienceFields, ExperiencePreview, showServerErrors } from "../../ExperienceFields";
+import { ExperiencePhoto } from "./ExperiencePhoto";
 
 export function EditExperienceForm({ experience }: { experience: HostExperience }) {
   const update = useUpdateExperience(experience.id);
@@ -61,6 +63,7 @@ export function EditExperienceForm({ experience }: { experience: HostExperience 
   return (
     <div className="mt-6 grid items-start gap-12 lg:grid-cols-[1fr_22rem] lg:gap-20">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex max-w-2xl flex-col gap-6">
+        <ExperiencePhoto experience={experience} />
         <ExperienceFields register={register} errors={errors} control={control} />
         <FormError message={errors.root?.message} />
         <div className="flex flex-wrap items-start gap-3">
@@ -82,7 +85,7 @@ export function EditExperienceForm({ experience }: { experience: HostExperience 
         </div>
       </form>
       <aside aria-label="Preview">
-        <ExperiencePreview control={control} id={experience.id} />
+        <ExperiencePreview control={control} id={experience.id} photo={experience.imageKey ? imageUrl(experience.imageKey) : undefined} />
       </aside>
     </div>
   );

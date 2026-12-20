@@ -18,15 +18,19 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: string; body?: unknown };
+type Options = { method?: string; body?: unknown; file?: File }; // file: send it as it is, not as JSON
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const hasBody = options.body !== undefined;
 
   const res = await fetch(`/api${path}`, {
     method: options.method ?? "GET",
-    headers: hasBody ? { "Content-Type": "application/json" } : undefined,
-    body: hasBody ? JSON.stringify(options.body) : undefined,
+    headers: options.file
+      ? { "Content-Type": options.file.type }
+      : hasBody
+        ? { "Content-Type": "application/json" }
+        : undefined,
+    body: options.file ?? (hasBody ? JSON.stringify(options.body) : undefined),
     credentials: "same-origin"
   });
 

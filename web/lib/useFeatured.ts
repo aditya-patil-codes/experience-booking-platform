@@ -11,8 +11,9 @@ export function useFeatured(count = 8) {
   const used = new Set<string>();
   for (const experience of data?.items ?? []) {
     const activity = activityFor(experience.title);
-    if (!activity || used.has(activity.name)) continue;
-    used.add(activity.name);
+    if (!activity && !experience.imageKey) continue;
+    if (activity && used.has(activity.name)) continue;
+    if (activity) used.add(activity.name);
     items.push(experience);
     if (items.length === count) break;
   }

@@ -16,6 +16,7 @@ export type Experience = {
   priceCents: number;
   currency: string;
   durationMinutes: number;
+  imageKey: string | null; // the host's own photo
   createdAt: string; // dates arrive as text in JSON
 };
 
@@ -33,6 +34,7 @@ export type ExperienceListItem = {
   priceCents: number;
   currency: string;
   durationMinutes: number;
+  imageKey: string | null;
   host: { name: string };
   slots: { startsAt: string }[]; // at most 1: the next upcoming slot
 };
@@ -68,7 +70,7 @@ export type MyBooking = Booking & {
   payment: { amountCents: number; currency: string; status: "PENDING" | "SUCCEEDED" | "FAILED" | "REFUNDED" } | null;
   slot: {
     startsAt: string;
-    experience: { id: string; title: string; city: string; priceCents: number; currency: string };
+    experience: { id: string; title: string; city: string; priceCents: number; currency: string; imageKey: string | null };
   };
 };
 

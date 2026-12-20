@@ -8,6 +8,7 @@ import { bookingTotal, useCancelBooking } from "@/lib/bookings";
 import { usePayment } from "@/lib/usePayment";
 import type { MyBooking } from "@/lib/types";
 import { HoldTimer } from "./HoldTimer";
+import { TestCardNote } from "./TestCardNote";
 
 // What you can do with seats on hold: pay, or give them back. Used on the experience page
 // and in My bookings, so both work the same way.
@@ -60,6 +61,7 @@ export function PendingBooking({ booking }: { booking: MyBooking }) {
           {error}
         </p>
       )}
+      <TestCardNote />
     </div>
   );
 }

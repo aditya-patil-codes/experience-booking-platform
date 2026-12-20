@@ -4,7 +4,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import type { Experience, HostExperience, NewExperience } from "./types";
 
 export function useMyExperiences(enabled: boolean) {
@@ -36,10 +36,10 @@ export function useCreateExperience() {
 
 // After a host changes dates, every view that shows them is out of date.
 function refreshExperience(qc: QueryClient, id: string) {
-  qc.invalidateQueries({ queryKey: ["host", "experiences"] }); // dashboard and manage page
   qc.invalidateQueries({ queryKey: ["experience", id] }); // public detail page
   qc.invalidateQueries({ queryKey: ["experiences"] }); // search cards ("next date")
   qc.invalidateQueries({ queryKey: ["cities"] }); // cities with upcoming dates
+  return qc.invalidateQueries({ queryKey: ["host", "experiences"] }); // dashboard and manage page
 }
 
 export function useAddSlot(experienceId: string) {
@@ -81,4 +81,34 @@ export function useDeleteExperience(id: string) {
       qc.invalidateQueries({ queryKey: ["cities"] });
     },
   });
+}
+
+// The id comes with the call, because on the "new" page it does not exist until the last moment.
+export function useUploadImage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) =>
+      api<{ imageKey: string }>(`/experiences/${id}/image`, { method: "PUT", file }),
+    // Returning the promise keeps "Uploading" on until the new photo is really on the page.
+    onSuccess: (_data, { id }) => refreshExperience(qc, id),
+  });
+}
+
+export function useRemoveImage(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(`/experiences/${id}/image`, { method: "DELETE" }),
+    onSuccess: () => refreshExperience(qc, id),
+  });
+}
+
+export function photoErrorMessage(error: Error) {
+  switch (error instanceof ApiError ? error.code : null) {
+    case "INVALID_IMAGE":
+      return "We could not open this photo. Use a JPG, PNG or WebP file";
+    case "TOO_LARGE":
+      return "This photo is too large. Use one of 8 MB or less";
+    default:
+      return "Could not upload the photo. Check your connection and try again";
+  }
 }

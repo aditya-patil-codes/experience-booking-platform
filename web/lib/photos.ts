@@ -1,4 +1,6 @@
 import type { StaticImageData } from "next/image";
+import type { PhotoSource } from "@/components/Photo";
+import { imageUrl } from "./image";
 import bikeTour from "@/public/photos/bike-tour.jpg";
 import boat from "@/public/photos/boat.jpg";
 import coffee from "@/public/photos/coffee.jpg";
@@ -45,7 +47,7 @@ export type Activity = {
   more: { photo: StaticImageData; by: string }[]; // so a page of bike tours is not one photo 12 times
 };
 
-// Hosts cannot upload photos yet, so each activity has a few photos from Unsplash.
+// Stock photos from Unsplash, for experiences without their own photo.
 export const ACTIVITIES: Activity[] = [
   { name: "Food walks", match: "Food Walk", photo: foodWalk, alt: "Two cooks turning satay skewers over a smoking grill", by: "Kelvin Zyteng", more: [{ photo: foodWalk2, by: "Bruno Martins" }, { photo: foodWalk3, by: "Daniel Lerman" }] },
   { name: "Cooking classes", match: "Cooking Class", photo: cookingClass, alt: "Three friends shaping pizza dough together at a floured table", by: "Apartment Life", more: [{ photo: cookingClass2, by: "Odiseo Castrejon" }, { photo: cookingClass3, by: "Sweet Life" }] },
@@ -61,9 +63,11 @@ export const ACTIVITIES: Activity[] = [
   { name: "Sunrise hikes", match: "Sunrise Hike", photo: sunriseHike, alt: "A small group hiking up a sunlit hill", by: "Luke Porter", more: [{ photo: sunriseHike2, by: "Arthur Poulin" }, { photo: sunriseHike3, by: "Cynthia Magana" }] },
 ];
 
-// Picks a photo for an experience. The id decides which one, so the same experience
-// always has the same photo, on every page. Undefined when no activity fits.
-export function photoFor({ id, title }: { id: string; title: string }) {
+// The host's own photo, or else a stock photo that fits the title. The id decides which stock
+// photo, so an experience looks the same on every page. Undefined when no activity fits.
+export function photoFor(experience: { id: string; title: string; imageKey: string | null }): PhotoSource | undefined {
+  const { id, title, imageKey } = experience;
+  if (imageKey) return imageUrl(imageKey);
   const activity = activityFor(title);
   if (!activity) return undefined;
   const photos = [activity.photo, ...activity.more.map((m) => m.photo)];
