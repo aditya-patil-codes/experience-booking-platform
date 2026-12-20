@@ -1,0 +1,117 @@
+"use client";
+
+import { useId } from "react";
+import { useWatch, type Control, type FieldErrors, type UseFormRegister, type UseFormSetError } from "react-hook-form";
+import { PhotoCard } from "@/components/PhotoCard";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
+import { ApiError } from "@/lib/api";
+import { useCities } from "@/lib/experiences";
+import { formatDuration, toCents } from "@/lib/format";
+import { photoFor } from "@/lib/photos";
+import { CURRENCIES, EXPERIENCE_SERVER_FIELDS, type ExperienceFormValues } from "@/lib/schemas";
+
+type FieldsProps = {
+  register: UseFormRegister<ExperienceFormValues>;
+  errors: FieldErrors<ExperienceFormValues>;
+  control: Control<ExperienceFormValues>;
+};
+
+const validMinutes = (m: unknown): m is number => typeof m === "number" && m >= 15 && m <= 1440;
+
+// The same fields for creating and editing.
+export function ExperienceFields({ register, errors, control }: FieldsProps) {
+  const citiesId = useId();
+  const cities = useCities();
+  const description = useWatch({ control, name: "description" }) ?? "";
+  const minutes = useWatch({ control, name: "durationMinutes" });
+
+  return (
+    <>
+      <TextField
+        label="Title"
+        placeholder="Old Town Food Walk"
+        hint="Say what people will do. Words like food walk or pottery workshop also choose your photo."
+        error={errors.title?.message}
+        {...register("title")}
+      />
+      <TextAreaField
+        label="Description"
+        hint={`What happens, what is included and what to bring. ${description.length} of 5000 characters.`}
+        error={errors.description?.message}
+        {...register("description")}
+      />
+      {/* City autocomplete: suggests cities we already have, so "berlin" and "Berlin" do not split up. */}
+      <TextField
+        label="City"
+        list={citiesId}
+        autoComplete="off"
+        error={errors.city?.message}
+        {...register("city")}
+      />
+      <datalist id={citiesId}>
+        {cities.data?.map((c) => <option key={c} value={c} />)}
+      </datalist>
+      <div className="grid gap-5 sm:grid-cols-[1fr_8rem]">
+        <TextField
+          label="Price per seat"
+          inputMode="decimal"
+          placeholder="45.50"
+          error={errors.price?.message}
+          {...register("price")}
+        />
+        <SelectField label="Currency" error={errors.currency?.message} {...register("currency")}>
+          {CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <TextField
+        label="Duration in minutes"
+        type="number"
+        min={15}
+        max={1440}
+        step={15}
+        hint={validMinutes(minutes) ? `Shown as ${formatDuration(minutes)}` : "Between 15 minutes and 24 hours"}
+        error={errors.durationMinutes?.message}
+        {...register("durationMinutes", { valueAsNumber: true })}
+      />
+    </>
+  );
+}
+
+// Live preview: exactly the card customers see, while the host is typing.
+export function ExperiencePreview({ control, id }: { control: Control<ExperienceFormValues>; id: string }) {
+  const { title, city, price, currency, durationMinutes } = useWatch({ control });
+  const name = title?.trim() || "Your title";
+
+  return (
+    <div className="rounded-3xl bg-sand p-5 lg:sticky lg:top-20">
+      <p className="mb-4 text-sm text-muted">This is what customers see</p>
+      <PhotoCard
+        title={name}
+        city={city?.trim() || "Your city"}
+        priceCents={price && /^\d+(\.\d{1,2})?$/.test(price.trim()) ? toCents(price) : 0}
+        currency={currency ?? "EUR"}
+        durationMinutes={validMinutes(durationMinutes) ? durationMinutes : 120}
+        photo={photoFor({ id, title: name })}
+        wide
+      />
+    </div>
+  );
+}
+
+// Puts the server's field errors under the right inputs. False when there were none to show.
+export function showServerErrors(error: unknown, setError: UseFormSetError<ExperienceFormValues>) {
+  if (!(error instanceof ApiError) || error.status !== 400 || !error.details) return false;
+  let shown = false;
+  for (const d of error.details) {
+    const field = EXPERIENCE_SERVER_FIELDS[d.path];
+    if (field) {
+      setError(field, { message: d.message });
+      shown = true;
+    }
+  }
+  return shown;
+}

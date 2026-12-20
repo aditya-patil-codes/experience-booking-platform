@@ -1,7 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
 import boat from "@/public/photos/boat.jpg";
-import { PHOTOGRAPHERS } from "@/lib/photos";
 import { ButtonLink } from "@/components/ui/Button";
 
 export function Closing() {
@@ -28,37 +26,5 @@ export function Closing() {
         </div>
       </div>
     </section>
-  );
-}
-
-const link = "underline underline-offset-4 hover:text-ink";
-
-export function Footer() {
-  return (
-    <footer className="mx-auto w-full max-w-6xl px-5 pt-20 pb-12 text-muted">
-      <div className="grid gap-10 sm:grid-cols-[1fr_auto]">
-        <p className="max-w-[52ch]">
-          Wonderly is a portfolio project by Aditya Patil. Listings are samples and payments run in test mode.
-        </p>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/experiences" className={link}>
-            Explore
-          </Link>
-          <a href="https://github.com/aditya-patil-codes/experience-booking-platform" className={link}>
-            Source code
-          </a>
-          <a href="https://www.linkedin.com/in/adityapatilcodes/" className={link}>
-            LinkedIn
-          </a>
-        </nav>
-      </div>
-      <p className="mt-8 max-w-[90ch] text-sm">
-        Photos from{" "}
-        <a href="https://unsplash.com" className={link}>
-          Unsplash
-        </a>{" "}
-        by {PHOTOGRAPHERS.join(", ")}.
-      </p>
-    </footer>
   );
 }

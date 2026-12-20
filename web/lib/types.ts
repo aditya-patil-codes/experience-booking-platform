@@ -64,6 +64,8 @@ export type Booking = {
 };
 
 export type MyBooking = Booking & {
+  // Null until the customer starts paying. A cancelled booking with SUCCEEDED is owed a refund.
+  payment: { amountCents: number; currency: string; status: "PENDING" | "SUCCEEDED" | "FAILED" | "REFUNDED" } | null;
   slot: {
     startsAt: string;
     experience: { id: string; title: string; city: string; priceCents: number; currency: string };

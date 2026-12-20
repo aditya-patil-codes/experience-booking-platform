@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { CalendarDays, ChevronDown, Compass, LayoutDashboard, LogOut, Search, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Compass, Heart, LayoutDashboard, LogOut, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useMe, useLogout } from "@/lib/auth";
+import { useBookmarks } from "@/lib/bookmarks";
 import { cn } from "@/lib/cn";
 import { ButtonLink } from "@/components/ui/Button";
 import type { User } from "@/lib/types";
@@ -91,9 +92,15 @@ function NavLinks({ user, pathname }: { user: User | null | undefined; pathname:
         Explore
       </NavLink>
       {user?.role === "CUSTOMER" && (
-        <NavLink href="/bookings" pathname={pathname}>
-          My bookings
-        </NavLink>
+        <>
+          <NavLink href="/bookings" pathname={pathname}>
+            My bookings
+          </NavLink>
+          <NavLink href="/saved" pathname={pathname}>
+            Saved
+            <SavedCount />
+          </NavLink>
+        </>
       )}
       {user?.role === "HOST" && (
         <NavLink href="/host" pathname={pathname}>
@@ -101,6 +108,23 @@ function NavLinks({ user, pathname }: { user: User | null | undefined; pathname:
         </NavLink>
       )}
     </>
+  );
+}
+
+// Badge pop: the number jumps a little when you save something.
+function SavedCount() {
+  const count = useBookmarks().data?.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <motion.span
+      key={count}
+      initial={{ scale: 0.6 }}
+      animate={{ scale: 1 }}
+      transition={{ type: "spring", bounce: 0.6, duration: 0.5 }}
+      className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white tabular-nums"
+    >
+      {count}
+    </motion.span>
   );
 }
 
@@ -250,12 +274,20 @@ function AccountMenu({ user }: { user: User }) {
               </Link>
             </Menu.Item>
             {user.role === "CUSTOMER" ? (
-              <Menu.Item asChild className={itemClasses}>
-                <Link href="/bookings">
-                  <CalendarDays className="size-4 text-muted" aria-hidden />
-                  My bookings
-                </Link>
-              </Menu.Item>
+              <>
+                <Menu.Item asChild className={itemClasses}>
+                  <Link href="/bookings">
+                    <CalendarDays className="size-4 text-muted" aria-hidden />
+                    My bookings
+                  </Link>
+                </Menu.Item>
+                <Menu.Item asChild className={itemClasses}>
+                  <Link href="/saved">
+                    <Heart className="size-4 text-muted" aria-hidden />
+                    Saved
+                  </Link>
+                </Menu.Item>
+              </>
             ) : (
               <Menu.Item asChild className={itemClasses}>
                 <Link href="/host">

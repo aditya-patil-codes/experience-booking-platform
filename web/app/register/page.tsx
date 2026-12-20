@@ -8,6 +8,7 @@ import { Check, Compass, House } from "lucide-react";
 import { registerSchema, type RegisterValues } from "@/lib/schemas";
 import { useRegister } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { nextPath } from "@/lib/nextPath";
 import { cn } from "@/lib/cn";
 import { AuthCard } from "@/components/AuthCard";
 import { TextField } from "@/components/ui/Field";
@@ -60,7 +61,7 @@ export default function RegisterPage() {
     registerUser.mutate(values, {
       onSuccess: ({ user }) => {
         toast.success(`Your account is ready, ${user.name}`);
-        router.push(user.role === "HOST" ? "/host" : "/experiences");
+        router.push(nextPath() ?? (user.role === "HOST" ? "/host" : "/experiences"));
       },
       onError: (err) => {
         // 409: the email already has an account.

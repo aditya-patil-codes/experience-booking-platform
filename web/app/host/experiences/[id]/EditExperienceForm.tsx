@@ -2,16 +2,14 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
 import { useUpdateExperience } from "@/lib/host";
-import { ApiError } from "@/lib/api";
 import { centsToAmount, toCents } from "@/lib/format";
-import {
-  CURRENCIES,
-  EXPERIENCE_SERVER_FIELDS,
-  experienceSchema,
-  type ExperienceFormValues,
-} from "@/lib/schemas";
+import { experienceSchema, type ExperienceFormValues } from "@/lib/schemas";
 import type { HostExperience, NewExperience } from "@/lib/types";
+import { ExperienceFields, ExperiencePreview, showServerErrors } from "../../ExperienceFields";
 
 export function EditExperienceForm({ experience }: { experience: HostExperience }) {
   const update = useUpdateExperience(experience.id);
@@ -21,9 +19,11 @@ export function EditExperienceForm({ experience }: { experience: HostExperience 
     handleSubmit,
     setError,
     reset,
+    control,
     formState: { errors, dirtyFields, isDirty },
   } = useForm<ExperienceFormValues>({
     resolver: zodResolver(experienceSchema),
+    mode: "onTouched",
     defaultValues: {
       title: experience.title,
       description: experience.description,
@@ -46,91 +46,44 @@ export function EditExperienceForm({ experience }: { experience: HostExperience 
     if (dirtyFields.durationMinutes) changes.durationMinutes = values.durationMinutes;
 
     update.mutate(changes, {
-      // The saved values become the new "clean" starting point.
-      onSuccess: () => reset(values),
+      onSuccess: () => {
+        reset(values); // the saved values become the new "clean" starting point
+        toast.success("Changes saved");
+      },
       onError: (err) => {
-        if (err instanceof ApiError && err.status === 400 && err.details) {
-          let shown = false;
-          for (const d of err.details) {
-            const field = EXPERIENCE_SERVER_FIELDS[d.path];
-            if (field) {
-              setError(field, { message: d.message });
-              shown = true;
-            }
-          }
-          if (shown) return;
+        if (!showServerErrors(err, setError)) {
+          setError("root", { message: "Could not save your changes. Check your connection and try again." });
         }
-        setError("root", { message: "Could not save your changes, try again." });
       },
     });
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-      <div>
-        <label className="text-sm text-gray-600">Title</label>
-        <input {...register("title")} className="w-full rounded border p-2" />
-        {errors.title && <p className="text-sm text-red-600">{errors.title.message}</p>}
-      </div>
-
-      <div>
-        <label className="text-sm text-gray-600">Description</label>
-        <textarea {...register("description")} rows={5} className="w-full rounded border p-2" />
-        {errors.description && (
-          <p className="text-sm text-red-600">{errors.description.message}</p>
-        )}
-      </div>
-
-      <div>
-        <label className="text-sm text-gray-600">City</label>
-        <input {...register("city")} className="w-full rounded border p-2" />
-        {errors.city && <p className="text-sm text-red-600">{errors.city.message}</p>}
-      </div>
-
-      <div className="flex gap-3">
-        <div className="flex-1">
-          <label className="text-sm text-gray-600">Price</label>
-          <input
-            {...register("price")}
-            inputMode="decimal"
-            className="w-full rounded border p-2"
-          />
-          {errors.price && <p className="text-sm text-red-600">{errors.price.message}</p>}
+    <div className="mt-6 grid items-start gap-12 lg:grid-cols-[1fr_22rem] lg:gap-20">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex max-w-2xl flex-col gap-6">
+        <ExperienceFields register={register} errors={errors} control={control} />
+        <FormError message={errors.root?.message} />
+        <div className="flex flex-wrap items-start gap-3">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!isDirty}
+            disabledReason="Change something first, then you can save."
+            status={update.isPending ? "loading" : "idle"}
+            loadingText="Saving"
+          >
+            Save changes
+          </Button>
+          {isDirty && !update.isPending && (
+            <Button type="button" variant="ghost" size="lg" onClick={() => reset()}>
+              Undo changes
+            </Button>
+          )}
         </div>
-        <div>
-          <label className="text-sm text-gray-600">Currency</label>
-          <select {...register("currency")} className="block rounded border p-2">
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="text-sm text-gray-600">Duration (minutes)</label>
-        <input
-          {...register("durationMinutes", { valueAsNumber: true })}
-          type="number"
-          className="w-full rounded border p-2"
-        />
-        {errors.durationMinutes && (
-          <p className="text-sm text-red-600">{errors.durationMinutes.message}</p>
-        )}
-      </div>
-
-      {errors.root && <p className="text-sm text-red-600">{errors.root.message}</p>}
-      {update.isSuccess && !isDirty && <p className="text-sm text-green-700">Saved.</p>}
-
-      <button
-        type="submit"
-        disabled={!isDirty || update.isPending}
-        className="self-start rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-      >
-        {update.isPending ? "Saving..." : "Save changes"}
-      </button>
-    </form>
+      </form>
+      <aside aria-label="Preview">
+        <ExperiencePreview control={control} id={experience.id} />
+      </aside>
+    </div>
   );
 }

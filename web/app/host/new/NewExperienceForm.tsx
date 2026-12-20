@@ -4,154 +4,81 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMe } from "@/lib/auth";
+import { toast } from "sonner";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
 import { useCreateExperience } from "@/lib/host";
-import { ApiError } from "@/lib/api";
 import { toCents } from "@/lib/format";
-import {
-  CURRENCIES,
-  EXPERIENCE_SERVER_FIELDS,
-  experienceSchema,
-  type ExperienceFormValues,
-} from "@/lib/schemas";
-
+import { experienceSchema, type ExperienceFormValues } from "@/lib/schemas";
+import { ExperienceFields, ExperiencePreview, showServerErrors } from "../ExperienceFields";
+import { HostGate } from "../HostGate";
 
 export function NewExperienceForm() {
-  const me = useMe();
+  return (
+    <>
+      <Link href="/host" className="text-muted underline-offset-4 hover:text-ink hover:underline">
+        Your dashboard
+      </Link>
+      <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Create an experience</h1>
+      <HostGate next="/host/new" loading={<div aria-hidden className="mt-10 h-96 animate-pulse rounded-3xl bg-sand" />}>
+        <Form />
+      </HostGate>
+    </>
+  );
+}
+
+function Form() {
   const router = useRouter();
   const create = useCreateExperience();
-
   const {
     register,
     handleSubmit,
     setError,
     reset,
+    control,
     formState: { errors },
   } = useForm<ExperienceFormValues>({
     resolver: zodResolver(experienceSchema),
-    defaultValues: { currency: "EUR" },
+    mode: "onTouched",
+    // Smart defaults: the most common choices are already filled in.
+    defaultValues: { title: "", description: "", city: "", price: "", currency: "EUR", durationMinutes: 120 },
   });
-
-  if (me.isPending) return <p>Loading...</p>;
-  if (me.data?.role !== "HOST") {
-    return <p className="text-gray-600">Only hosts can create experiences.</p>;
-  }
 
   const onSubmit = ({ price, ...rest }: ExperienceFormValues) => {
     create.mutate(
       { ...rest, priceCents: toCents(price) },
       {
         onSuccess: (experience) => {
-          reset();
+          reset(); // Next keeps this page in memory, so empty it for the next experience
+          toast.success("Your experience is listed. Now add a date, so people can book.");
           router.push(`/host/experiences/${experience.id}`);
         },
         onError: (err) => {
-          if (err instanceof ApiError && err.status === 400 && err.details) {
-            let shown = false;
-            for (const d of err.details) {
-              const field = EXPERIENCE_SERVER_FIELDS[d.path];
-              if (field) {
-                setError(field, { message: d.message });
-                shown = true;
-              }
-            }
-            if (shown) return;
+          if (!showServerErrors(err, setError)) {
+            setError("root", { message: "Could not create the experience. Check your connection and try again." });
           }
-          setError("root", {
-            message: "Could not create the experience, try again.",
-          });
         },
       },
     );
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-      <div>
-        <input
-          {...register("title")}
-          placeholder="Title"
-          className="w-full rounded border p-2"
-        />
-        {errors.title && (
-          <p className="text-sm text-red-600">{errors.title.message}</p>
-        )}
-      </div>
-
-      <div>
-        <textarea
-          {...register("description")}
-          placeholder="Description"
-          rows={5}
-          className="w-full rounded border p-2"
-        />
-        {errors.description && (
-          <p className="text-sm text-red-600">{errors.description.message}</p>
-        )}
-      </div>
-
-      <div>
-        <input
-          {...register("city")}
-          placeholder="City"
-          className="w-full rounded border p-2"
-        />
-        {errors.city && (
-          <p className="text-sm text-red-600">{errors.city.message}</p>
-        )}
-      </div>
-
-      <div className="flex gap-3">
-        <div className="flex-1">
-          <input
-            {...register("price")}
-            inputMode="decimal"
-            placeholder="Price, e.g. 45.50"
-            className="w-full rounded border p-2"
-          />
-          {errors.price && (
-            <p className="text-sm text-red-600">{errors.price.message}</p>
-          )}
+    <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1fr_22rem] lg:gap-20">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex max-w-2xl flex-col gap-6">
+        <ExperienceFields register={register} errors={errors} control={control} />
+        <FormError message={errors.root?.message} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="lg" status={create.isPending ? "loading" : "idle"} loadingText="Creating">
+            Create experience
+          </Button>
+          <ButtonLink href="/host" variant="ghost" size="lg">
+            Cancel
+          </ButtonLink>
         </div>
-        <select {...register("currency")} className="rounded border p-2">
-          {CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <input
-          {...register("durationMinutes", { valueAsNumber: true })}
-          type="number"
-          placeholder="Duration in minutes"
-          className="w-full rounded border p-2"
-        />
-        {errors.durationMinutes && (
-          <p className="text-sm text-red-600">
-            {errors.durationMinutes.message}
-          </p>
-        )}
-      </div>
-
-      {errors.root && (
-        <p className="text-sm text-red-600">{errors.root.message}</p>
-      )}
-
-      <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={create.isPending}
-          className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-        >
-          {create.isPending ? "Creating..." : "Create experience"}
-        </button>
-        <Link href="/host" className="text-sm underline">
-          Cancel
-        </Link>
-      </div>
-    </form>
+      </form>
+      <aside aria-label="Preview">
+        <ExperiencePreview control={control} id="new" />
+      </aside>
+    </div>
   );
 }

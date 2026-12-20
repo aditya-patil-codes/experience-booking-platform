@@ -2,11 +2,14 @@ import Link from "next/link";
 import type { ExperienceListItem } from "@/lib/types";
 import { formatDate } from "@/lib/format";
 import { photoFor } from "@/lib/photos";
+import { BookmarkButton } from "./BookmarkButton";
 import { PhotoCard } from "./PhotoCard";
 
 export function ExperienceCard({ experience }: { experience: ExperienceListItem }) {
   const next = experience.slots[0];
   return (
+    // The heart sits next to the link, not inside it: a button inside a link is invalid HTML.
+    <div className="relative">
     <Link href={`/experiences/${experience.id}`} className="group block rounded-2xl">
       <PhotoCard
         {...experience}
@@ -16,6 +19,10 @@ export function ExperienceCard({ experience }: { experience: ExperienceListItem 
         note={next && `Next: ${formatDate(next.startsAt)}`}
       />
     </Link>
+      <div className="absolute top-3 right-3">
+        <BookmarkButton experience={experience} />
+      </div>
+    </div>
   );
 }
 

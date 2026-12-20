@@ -98,6 +98,27 @@ export function TextField({ label, hint, error, id, className, ...rest }: TextFi
   );
 }
 
+type TextAreaFieldProps = ComponentProps<"textarea"> & {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+};
+
+export function TextAreaField({ label, hint, error, id, className, ...rest }: TextAreaFieldProps) {
+  const ids = useFieldIds(id, hint, error);
+  return (
+    <FieldShell label={label} hint={hint} error={error} {...ids}>
+      <textarea
+        id={ids.inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids.describedBy}
+        className={cn(controlClasses(Boolean(error)), "h-auto min-h-36 resize-y py-3 leading-relaxed", className)}
+        {...rest}
+      />
+    </FieldShell>
+  );
+}
+
 type SelectFieldProps = ComponentProps<"select"> & {
   label: string;
   hint?: ReactNode;

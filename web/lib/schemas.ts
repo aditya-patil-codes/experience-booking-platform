@@ -30,29 +30,29 @@ export const experienceSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(3, "At least 3 characters")
-    .max(120, "Max 120 characters"),
+    .min(3, "Use at least 3 characters")
+    .max(120, "Use 120 characters or fewer"),
   description: z
     .string()
     .trim()
-    .min(10, "At least 10 characters")
-    .max(5000, "Max 5000 characters"),
+    .min(10, "Write at least 10 characters, so people know what to expect")
+    .max(5000, "Use 5000 characters or fewer"),
   city: z
     .string()
     .trim()
-    .min(2, "At least 2 characters")
-    .max(80, "Max 80 characters"),
+    .min(2, "Enter a city, like Berlin")
+    .max(80, "Use 80 characters or fewer"),
   price: z
     .string()
     .trim()
     .regex(/^\d+(\.\d{1,2})?$/, "Enter a price like 45 or 45.50")
-    .refine((v) => toCents(v) <= 1_000_000, "Max 10,000"),
+    .refine((v) => toCents(v) <= 1_000_000, "Choose a price of 10,000 or less"),
   currency: z.enum(CURRENCIES),
   durationMinutes: z
-    .number({ error: "Enter a duration in minutes" })
-    .int("Whole minutes only")
-    .min(15, "At least 15 minutes")
-    .max(1440, "Max 24 hours"),
+    .number({ error: "Enter the minutes, like 120" })
+    .int("Use whole minutes, like 90")
+    .min(15, "Use 15 minutes or more")
+    .max(1440, "Use 1440 minutes (24 hours) or less"),
 });
 
 export type ExperienceFormValues = z.infer<typeof experienceSchema>;
@@ -60,16 +60,16 @@ export type ExperienceFormValues = z.infer<typeof experienceSchema>;
 export const slotFormSchema = z.object({
   startsAt: z
     .string()
-    .min(1, "Pick a date and time")
+    .min(1, "Choose a date and time")
     .refine(
       (v) => new Date(v).getTime() > Date.now(),
-      "Pick a time in the future",
+      "Choose a time in the future",
     ),
   capacity: z
-    .number({ error: "Enter the number of seats" })
-    .int("Whole seats only")
-    .min(1, "At least 1 seat")
-    .max(200, "Max 200 seats"),
+    .number({ error: "Enter how many people can come" })
+    .int("Use a whole number, like 8")
+    .min(1, "Offer at least 1 seat")
+    .max(200, "Offer 200 seats or fewer"),
 });
 
 export type SlotFormValues = z.infer<typeof slotFormSchema>;

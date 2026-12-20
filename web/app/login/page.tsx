@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { loginSchema, type LoginValues } from "@/lib/schemas";
 import { useLogin } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { nextPath } from "@/lib/nextPath";
 import { AuthCard } from "@/components/AuthCard";
 import { TextField } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -31,7 +32,7 @@ export default function LoginPage() {
     login.mutate(values, {
       onSuccess: ({ user }) => {
         toast.success(`Welcome back, ${user.name}`);
-        router.push("/");
+        router.push(nextPath() ?? (user.role === "HOST" ? "/host" : "/"));
       },
       onError: (err) => {
         const message =

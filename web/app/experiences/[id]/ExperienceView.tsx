@@ -1,17 +1,30 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useExperience } from "@/lib/experiences";
+import { Clock, MapPin, UserRound } from "lucide-react";
+import { BookmarkButton } from "@/components/BookmarkButton";
+import { StateMessage } from "@/components/StateMessage";
+import { Accordion } from "@/components/ui/Accordion";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { ApiError } from "@/lib/api";
+import { useExperience } from "@/lib/experiences";
+import { formatDate, formatDuration, formatPrice } from "@/lib/format";
+import { photoFor } from "@/lib/photos";
 import { addRecent } from "@/lib/recent";
-import { formatDuration, formatPrice } from "@/lib/format";
-import { BookingPanel } from "./BookingPanel";
+import type { ExperienceDetail } from "@/lib/types";
+import { BookingChoices, BookingSubmit } from "./BookingForm";
+import { BookingResult } from "./BookingResult";
+import { ExperienceSkeleton } from "./ExperienceSkeleton";
+import { MoreInCity } from "./MoreInCity";
+import { useBookingFlow } from "./useBookingFlow";
 
 export function ExperienceView() {
   const { id } = useParams<{ id: string }>();
-  const { data: experience, isPending, isError, error } = useExperience(id);
+  const { data: experience, isPending, isError, error, refetch } = useExperience(id);
 
   // Remember it for "Recently viewed", but only once we know it exists.
   const loadedId = experience?.id;
@@ -19,40 +32,145 @@ export function ExperienceView() {
     if (loadedId) addRecent(loadedId);
   }, [loadedId]);
 
-  if (isPending) return <p>Loading experience...</p>;
+  if (isPending) return <ExperienceSkeleton />;
 
   if (isError) {
-    const notFound =
-      error instanceof ApiError && (error.status === 404 || error.status === 400);
-    return (
-      <div>
-        <p className="text-red-600">
-          {notFound ? "This experience does not exist." : "Could not load this experience. Try again later."}
-        </p>
-        <Link href="/experiences" className="underline">
-          Back to all experiences
-        </Link>
-      </div>
+    const missing = error instanceof ApiError && (error.status === 404 || error.status === 400);
+    return missing ? (
+      <StateMessage
+        heading="h1"
+        title="This experience is gone"
+        text="The host may have removed it, or the link is not complete. There is plenty more to do."
+      >
+        <ButtonLink href="/experiences">Explore experiences</ButtonLink>
+      </StateMessage>
+    ) : (
+      <StateMessage heading="h1" title="We could not load this page" text="Check your connection, then try again.">
+        <Button onClick={() => refetch()}>Try again</Button>
+      </StateMessage>
     );
   }
 
+  // The key gives every experience its own booking, so a date chosen on one never shows on another.
+  return <Loaded key={experience.id} experience={experience} />;
+}
+
+// What the app really does, so people are not surprised later.
+const GOOD_TO_KNOW = [
+  {
+    q: "When do I pay?",
+    a: "Right after you hold your seats. You have 15 minutes, and nobody else can take them during that time.",
+  },
+  {
+    q: "Can I cancel?",
+    a: "Yes, until you pay. Cancelling a paid booking is not possible in the app yet.",
+  },
+  {
+    q: "Are the times in my time zone?",
+    a: "Yes, dates are shown in the time zone of your device. If the experience is abroad, check the local time before you go.",
+  },
+];
+
+function Loaded({ experience }: { experience: ExperienceDetail }) {
+  const flow = useBookingFlow(experience);
+  const [sheet, setSheet] = useState(false);
+  const photo = photoFor(experience);
+  const hasDates = experience.slots.length > 0;
+  const soldOut = hasDates && !flow.slot;
+
   return (
-    <article>
-      <h1 className="text-3xl font-bold">{experience.title}</h1>
-      <p className="mt-2 text-gray-600">
-        {experience.city} · {formatDuration(experience.durationMinutes)} · hosted by{" "}
-        {experience.host.name}
-      </p>
-      <p className="mt-4 text-2xl font-semibold">
-        {formatPrice(experience.priceCents, experience.currency)}{" "}
-        <span className="text-base font-normal text-gray-600">per person</span>
-      </p>
+    <>
+      <article>
+        <Link href="/experiences" className="text-muted underline-offset-4 hover:text-ink hover:underline">
+          All experiences
+        </Link>
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+          <h1 className="max-w-[20ch] text-4xl leading-[1.05] font-bold sm:text-6xl">{experience.title}</h1>
+          <BookmarkButton experience={experience} labelled />
+        </div>
+        <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-lg text-muted">
+          <Fact Icon={MapPin}>{experience.city}</Fact>
+          <Fact Icon={Clock}>{formatDuration(experience.durationMinutes)}</Fact>
+          <Fact Icon={UserRound}>Hosted by {experience.host.name}</Fact>
+        </ul>
 
-      <p className="mt-6 whitespace-pre-line">{experience.description}</p>
-      <div className="mt-8">
-        <BookingPanel experienceId={experience.id} slots={experience.slots} />
-      </div>
+        {/* The panel starts next to the photo, so the price and dates are on the first screen. */}
+        <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_24rem] lg:gap-x-16">
+          <div>
+            {photo && (
+              <div className="relative mb-12 aspect-4/3 overflow-hidden rounded-3xl bg-sand">
+                <Image src={photo} alt="" fill preload placeholder="blur" sizes="(min-width: 1024px) 45rem, 100vw" className="object-cover" />
+              </div>
+            )}
+            <h2 className="text-2xl font-bold">What you will do</h2>
+            <p className="mt-4 max-w-[62ch] text-lg leading-relaxed whitespace-pre-line">{experience.description}</p>
+            <h2 className="mt-14 text-2xl font-bold">Good to know</h2>
+            <div className="mt-2">
+              <Accordion items={GOOD_TO_KNOW} />
+            </div>
+          </div>
 
-    </article>
+          {/* Desktop: always here. Phones: only once there is a booking, the form is in the sheet. */}
+          <aside aria-label="Booking" className={flow.booking || !hasDates || soldOut ? "max-lg:order-first" : "max-lg:hidden"}>
+            <div className="rounded-3xl border border-line bg-surface p-6 lg:sticky lg:top-20">
+              {flow.booking ? (
+                <BookingResult booking={flow.booking} justBooked={flow.justBooked} onStartOver={flow.startOver} />
+              ) : !hasDates ? (
+                <p className="text-lg">No dates right now. Save it and check again later.</p>
+              ) : (
+                <>
+                  <p className="mb-5 text-lg">
+                    <span className="font-display text-2xl font-bold">
+                      {formatPrice(experience.priceCents, experience.currency)}
+                    </span>{" "}
+                    per seat
+                  </p>
+                  <BookingChoices experience={experience} flow={flow} />
+                  {soldOut ? (
+                    <p role="status" className="mt-6 rounded-xl bg-sand px-4 py-3">
+                      {flow.error ? "Someone was faster and took the last seats, so every date is sold out." : "Every date is sold out."} Holds that are not paid come back within 15 minutes, so it can help to check again.
+                    </p>
+                  ) : (
+                    <div className="mt-6 border-t border-line pt-5">
+                      <BookingSubmit experience={experience} flow={flow} />
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      </article>
+
+      <MoreInCity city={experience.city} currentId={experience.id} />
+
+      {/* Sticky action bar for phones. Sticky, not fixed, so it never covers the footer. */}
+      {flow.slot && !flow.booking && (
+        <div className="sticky bottom-0 z-30 -mx-5 mt-12 flex items-center justify-between gap-4 border-t border-line bg-paper/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div>
+            <p className="font-medium">{formatPrice(experience.priceCents, experience.currency)} per seat</p>
+            <p className="text-sm text-muted">{formatDate(flow.slot.startsAt)}</p>
+          </div>
+          <BottomSheet
+            open={sheet}
+            onOpenChange={setSheet}
+            title="Choose your seats"
+            trigger={<Button>Choose a date</Button>}
+            footer={<BookingSubmit experience={experience} flow={flow} />}
+          >
+            <BookingChoices experience={experience} flow={flow} />
+          </BottomSheet>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Fact({ Icon, children }: { Icon: typeof MapPin; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-2">
+      <Icon className="size-5" aria-hidden />
+      <span>{children}</span>
+    </li>
   );
 }

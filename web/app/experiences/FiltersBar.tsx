@@ -1,12 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
-import { motion } from "motion/react";
+import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
-import { cn } from "@/lib/cn";
+import { PillGroup } from "@/components/ui/PillGroup";
 import { today } from "@/lib/dates";
 import { useCities, type ExperienceFilters } from "@/lib/experiences";
 import { useHydrated } from "@/lib/useHydrated";
@@ -94,36 +93,8 @@ function PlaceAndDate({ filters, change }: Props) {
   );
 }
 
-// Tap pill glide: the dark pill slides to the order you choose.
 export function SortPills({ sort = "", change }: { sort?: string; change: ChangeFilters }) {
-  const id = useId(); // the page and the sheet each get their own pill
   return (
-    <div role="group" aria-label="Sort by" className="inline-flex rounded-full bg-sand p-1">
-      {SORTS.map(({ value, label }) => {
-        const selected = value === sort;
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => change({ sort: value })}
-            className={cn(
-              "relative isolate h-10 rounded-full px-3.5 text-[0.95rem] font-medium transition-colors duration-200 sm:px-4",
-              selected ? "text-paper" : "text-muted hover:text-ink",
-            )}
-          >
-            {selected && (
-              <motion.span
-                layoutId={id}
-                className="absolute inset-0 -z-10 bg-ink"
-                style={{ borderRadius: 999 }}
-                transition={{ type: "spring", bounce: 0.15, duration: 0.45 }}
-              />
-            )}
-            {label}
-          </button>
-        );
-      })}
-    </div>
+    <PillGroup<string> label="Sort by" options={SORTS} value={sort} onChange={(value) => change({ sort: value })} />
   );
 }

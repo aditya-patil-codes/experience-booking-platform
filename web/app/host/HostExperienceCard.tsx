@@ -1,57 +1,37 @@
 import Link from "next/link";
-import { formatDate, formatPrice } from "@/lib/format";
+import { PhotoCard } from "@/components/PhotoCard";
+import { formatDate } from "@/lib/format";
+import { photoFor } from "@/lib/photos";
 import type { HostExperience } from "@/lib/types";
+import { SeatsBar } from "./SeatsBar";
 
-export function HostExperienceCard({
-  experience: e,
-}: {
-  experience: HostExperience;
-}) {
-  const totalTaken = e.slots.reduce((sum, s) => sum + s.seatsTaken, 0);
-  const totalCapacity = e.slots.reduce((sum, s) => sum + s.capacity, 0);
+export function HostExperienceCard({ experience: e }: { experience: HostExperience }) {
+  const taken = e.slots.reduce((sum, s) => sum + s.seatsTaken, 0);
+  const capacity = e.slots.reduce((sum, s) => sum + s.capacity, 0);
+  const next = e.slots[0];
 
   return (
-    <li className="rounded border p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link href={`/experiences/${e.id}`} className="font-medium underline">
-            {e.title}
-          </Link>
-          <p className="text-sm text-gray-600">
-            {e.city} · {formatPrice(e.priceCents, e.currency)}
-          </p>
-          <Link
-            href={`/host/experiences/${e.id}`}
-            className="text-sm underline"
-          >
-            Manage
-          </Link>
-        </div>
-        <p className="text-right text-sm">
-          {totalTaken} / {totalCapacity}
-          <br />
-          <span className="text-gray-600">seats taken</span>
-        </p>
+    <div>
+      <Link href={`/host/experiences/${e.id}`} className="group block rounded-2xl">
+        <PhotoCard {...e} photo={photoFor(e)} wide note={next ? `Next: ${formatDate(next.startsAt)}` : "No upcoming dates"} />
+      </Link>
+      {next && <SeatsBar taken={taken} capacity={capacity} className="mt-3" />}
+      <div className="mt-4 flex gap-5">
+        <Link
+          href={`/host/experiences/${e.id}`}
+          aria-label={`Manage ${e.title}`}
+          className="font-medium underline underline-offset-4"
+        >
+          {next ? "Manage" : "Add a date"}
+        </Link>
+        <Link
+          href={`/experiences/${e.id}`}
+          aria-label={`Public page of ${e.title}`}
+          className="text-muted underline underline-offset-4 hover:text-ink"
+        >
+          Public page
+        </Link>
       </div>
-
-      {e.slots.length === 0 ? (
-        <p className="mt-3 text-sm text-gray-600">No upcoming dates.</p>
-      ) : (
-        <ul className="mt-3 space-y-1 text-sm">
-          {e.slots.map((s) => (
-            <li key={s.id} className="flex justify-between">
-              <span>{formatDate(s.startsAt)}</span>
-              <span
-                className={s.seatsLeft === 0 ? "font-medium text-red-600" : ""}
-              >
-                {s.seatsLeft === 0
-                  ? "Sold out"
-                  : `${s.seatsTaken} of ${s.capacity} taken`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
+    </div>
   );
 }

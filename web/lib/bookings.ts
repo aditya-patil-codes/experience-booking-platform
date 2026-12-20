@@ -1,6 +1,15 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
+import { formatPrice } from "./format";
 import type { Booking, Checkout, MyBooking } from "./types";
+
+// What the booking costs. Once a payment exists its amount is fixed, even if the host
+// changes the price afterwards.
+export function bookingTotal({ payment, seats, slot: { experience } }: MyBooking) {
+  return payment
+    ? formatPrice(payment.amountCents, payment.currency)
+    : formatPrice(experience.priceCents * seats, experience.currency);
+}
 
 export function useCreateBooking(experienceId: string) {
   const qc = useQueryClient();

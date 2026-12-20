@@ -1,39 +1,41 @@
 "use client";
 
+import { toast } from "sonner";
+import { CollapseItem } from "@/components/ui/CollapseItem";
+import { HoldButton } from "@/components/ui/HoldButton";
 import { useDeleteSlot } from "@/lib/host";
 import { ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { HostSlot } from "@/lib/types";
+import { SeatsBar } from "../../SeatsBar";
 
 export function SlotRow({ experienceId, slot }: { experienceId: string; slot: HostSlot }) {
   const del = useDeleteSlot(experienceId);
 
-  const handleDelete = () => {
-    if (!confirm(`Remove ${formatDate(slot.startsAt)}?`)) return;
-    del.mutate(slot.id);
+  const remove = async () => {
+    try {
+      await del.mutateAsync(slot.id);
+      toast(`${formatDate(slot.startsAt)} removed`);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError && err.code === "HAS_BOOKINGS"
+          ? "Someone has booked this date before, so it cannot be removed."
+          : "Could not remove this date. Try again.",
+      );
+    }
   };
 
-  const errorMessage =
-    del.error instanceof ApiError && del.error.code === "HAS_BOOKINGS"
-      ? "This date has bookings, so it cannot be removed."
-      : "Could not remove this date, try again.";
-
   return (
-    <li className="p-3 text-sm">
-      <div className="flex items-center justify-between gap-4">
-        <span>{formatDate(slot.startsAt)}</span>
-        <span className="text-gray-600">
-          {slot.seatsTaken} of {slot.capacity} taken
-        </span>
-        <button
-          onClick={handleDelete}
-          disabled={del.isPending}
-          className="rounded border px-2 py-1 disabled:opacity-50"
-        >
-          {del.isPending ? "Removing..." : "Remove"}
-        </button>
-      </div>
-      {del.isError && <p className="mt-1 text-red-600">{errorMessage}</p>}
-    </li>
+    <CollapseItem className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 border-t border-line py-4 sm:grid-cols-[11rem_1fr_auto]">
+      <span className="text-lg font-medium">{formatDate(slot.startsAt)}</span>
+      <SeatsBar taken={slot.seatsTaken} capacity={slot.capacity} className="max-sm:order-last max-sm:col-span-2" />
+      {slot.seatsTaken > 0 ? (
+        <span className="text-sm text-muted">Has bookings</span>
+      ) : (
+        <HoldButton size="sm" onConfirm={remove} pending={del.isPending} pendingText="Removing">
+          Remove
+        </HoldButton>
+      )}
+    </CollapseItem>
   );
 }
