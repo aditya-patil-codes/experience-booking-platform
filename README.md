@@ -4,9 +4,11 @@
 
 A booking marketplace for small group experiences like food walks, tours and cooking classes. Hosts list experiences and dates, customers search, book seats and pay.
 
+**Live demo: [wonderly-experiences.vercel.app](https://wonderly-experiences.vercel.app)** · Log in as `demo@example.com` (customer) or `host1@example.com` (host), password `password123`. Pay with the test card `4100 2800 0000 1007`, no real money moves. The free server sleeps when idle, so the first visit can take up to a minute.
+
 **The core promise: two people can never buy the same last seat, even if they click at the exact same moment.** A test fires 50 bookings at once at a date with 5 seats, and exactly 5 succeed.
 
-**Stack:** Next.js 16, React 19, TypeScript, TanStack Query, Express 5, PostgreSQL, Prisma, Zod, Razorpay, Vitest, Docker, GitHub Actions
+**Stack:** Next.js 16, React 19, TypeScript, TanStack Query, Express 5, PostgreSQL, Prisma, Zod, Razorpay, Vitest, Docker, GitHub Actions, deployed on Vercel, Render and Neon
 
 ## Architecture
 
