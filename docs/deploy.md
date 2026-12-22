@@ -69,6 +69,8 @@ In the Razorpay dashboard (Test Mode), under Webhooks, change the URL to `https:
 
 * Uploaded photos are stored in the database (`IMAGE_STORAGE=database` in `render.yaml`), so no card or file service is needed. Neon's free 1 GB holds a few thousand photos. For more, set `IMAGE_STORAGE=s3` with an S3 or Cloudflare R2 bucket and the `S3_` variables from `api/src/config.ts`.
 
-* Every push to `main` deploys again on both Render and Vercel.
+* Every push to `main` first runs CI (`.github/workflows/ci.yml`): the API is linted, typechecked and tested, and the website is linted, typechecked and built.
+* Render deploys only after those checks pass (`autoDeployTrigger: checksPass` in `render.yaml`).
+* For Vercel, turn on the same rule once: Project Settings, Deployment Checks, add the GitHub checks `api` and `web`. Production then waits for both.
 * Anyone can log in with the sample accounts in the README and change the sample listings. Run the seed again to reset them.
 * To keep the API awake while you are applying for jobs, Render's smallest paid plan works with the same `render.yaml`.

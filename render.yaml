@@ -13,7 +13,8 @@ services:
     # Free services have no separate step before starting, so migrations run here.
     startCommand: npx prisma migrate deploy && npm start
     healthCheckPath: /health
-    autoDeploy: true
+    # Deploy only when every GitHub check on the commit passed (the api and web jobs in ci.yml).
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production
