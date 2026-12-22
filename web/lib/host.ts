@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./api";
+import { shrinkImage } from "./image";
 import type { Experience, HostExperience, NewExperience } from "./types";
 import { useApiQuery } from "./useApiQuery";
 
@@ -83,8 +84,8 @@ export function useDeleteExperience(id: string) {
 export function useUploadImage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      api<{ imageKey: string }>(`/experiences/${id}/image`, { method: "PUT", file }),
+    mutationFn: async ({ id, file }: { id: string; file: File }) =>
+      api<{ imageKey: string }>(`/experiences/${id}/image`, { method: "PUT", file: await shrinkImage(file) }),
     // Returning the promise keeps "Uploading" on until the new photo is really on the page.
     onSuccess: (_data, { id }) => refreshExperience(qc, id),
   });
@@ -101,7 +102,7 @@ export function useRemoveImage(id: string) {
 export function useAddPhoto(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => api(`/experiences/${id}/photos`, { method: "POST", file }),
+    mutationFn: async (file: File) => api(`/experiences/${id}/photos`, { method: "POST", file: await shrinkImage(file) }),
     onSuccess: () => refreshExperience(qc, id),
   });
 }

@@ -130,6 +130,15 @@ describe("experience images", () => {
     expect(files.size).toBe(0);
   });
 
+  it("serves smaller copies for cards, only in fixed sizes", async () => {
+    const { host, id } = await setup();
+    const res = await upload(host, id, await photo().jpeg().toBuffer()).expect(200);
+    const small = await request(app).get(`/images/${res.body.imageKey}?w=500`).expect(200);
+    expect((await sharp(small.body as Buffer).metadata()).width).toBe(640);
+    const huge = await request(app).get(`/images/${res.body.imageKey}?w=99999`).expect(200);
+    expect((await sharp(huge.body as Buffer).metadata()).width).toBe(2000); // the original
+  });
+
   it("never reads files outside its own folder", async () => {
     await request(app).get("/images/..%2F..%2F.env").expect(404);
     await request(app).get("/images/package.json").expect(404);

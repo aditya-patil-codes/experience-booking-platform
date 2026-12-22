@@ -55,7 +55,7 @@ flowchart LR
 
 ## Testing
 
-73 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks, photo uploads and ledger balance. CI runs lint, typecheck and all tests on every push.
+74 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks, photo uploads and ledger balance. CI runs lint, typecheck and all tests on every push.
 
 ## Run it locally
 
@@ -90,14 +90,14 @@ cd web && npm install && npm run dev
 
 Open http://localhost:3000 and log in as `demo@example.com` (customer) or `host1@example.com` (host). The password for both is `password123`.
 
-To run the tests, see [docs/testing.md](docs/testing.md).
+To run the tests, see [docs/testing.md](docs/testing.md). To put it online for free, see [docs/deploy.md](docs/deploy.md).
 
 ## Known limitations and next steps
 
 * The date filter uses the visitor's own day, while dates are shown in the local time of the experience. Close to midnight the two can differ.
 * A late payment whose seats are gone is recorded in the ledger as a refund owed, but the refund itself is not automatic yet.
 * Reconciliation runs on a timer inside the API. With several servers each one runs it, which is safe because a payment can only be claimed once, but a single scheduled job would be cleaner.
-* Uploaded photos are stored on the API server's own disk. Storage sits behind a small interface, so the deploy can switch to S3 with one new class.
+* The free API server sleeps when nobody uses it, so the first visit can take up to a minute.
 * Then frontend tests, an AWS deploy and a k6 load test.
 
 ## Author

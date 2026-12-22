@@ -88,7 +88,7 @@ export function PhotoField({ photo, onPick, onRemove, pending, error }: Props) {
           </p>
         ) : (
           <p id={`${id}-help`} className="text-muted">
-            JPG, PNG or WebP, up to 8 MB. Without your own photo, we choose one that fits the title.
+            JPG, PNG or WebP. Without your own photo, we choose one that fits the title.
           </p>
         )}
         {photo && !pending && (
