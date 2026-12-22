@@ -18,9 +18,16 @@ const body = Familjen_Grotesk({
   subsets: ["latin"],
 });
 
+function siteUrl() {
+  if (process.env.SITE_URL) return process.env.SITE_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return "http://localhost:3000";
+}
+
 export const metadata: Metadata = {
-  // Share images need a full address. Set SITE_URL when the site is deployed.
-  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  // Share images need a full address. SITE_URL wins. Without it, Vercel tells every build its
+  // production address in VERCEL_PROJECT_PRODUCTION_URL (without https://).
+  metadataBase: new URL(siteUrl()),
   title: { default: "Wonderly", template: "%s · Wonderly" },
   description: "Book small group tours and classes from local hosts.",
 };
