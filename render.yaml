@@ -7,7 +7,9 @@ services:
     plan: free
     region: frankfurt
     rootDir: api
-    buildCommand: npm ci && npx prisma generate
+    # --include=dev: NODE_ENV is production here, and npm would then skip devDependencies,
+    # including the prisma CLI that the next command and the start command need.
+    buildCommand: npm ci --include=dev && npx prisma generate
     # Free services have no separate step before starting, so migrations run here.
     startCommand: npx prisma migrate deploy && npm start
     healthCheckPath: /health
