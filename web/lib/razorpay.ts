@@ -6,7 +6,16 @@ type RazorpayOptions = {
   name: string;
   description?: string;
   timeout?: number; // seconds until the popup closes itself
-  prefill?: { name?: string; email?: string };
+  // Fills fields in Razorpay's window. "card[...]" only makes sense with test keys.
+  prefill?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+    method?: "card";
+    "card[number]"?: string;
+    "card[expiry]"?: string;
+    "card[cvv]"?: string;
+  };
   handler: (response: { razorpay_payment_id: string }) => void;
   modal?: { ondismiss?: () => void };
 };

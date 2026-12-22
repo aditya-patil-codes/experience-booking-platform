@@ -4,6 +4,7 @@ import { ApiError } from "./api";
 import { useMe } from "./auth";
 import { useStartPayment } from "./bookings";
 import { loadRazorpay } from "./razorpay";
+import { isTestKey, TEST_CARD, testCardExpiry } from "./testCard";
 import type { MyBooking } from "./types";
 
 export type PaymentStage = "idle" | "opening" | "confirming";
@@ -49,7 +50,19 @@ export function usePayment(booking: MyBooking) {
         description: booking.slot.experience.title,
         // The popup closes when the hold ends.
         timeout: Math.floor((new Date(booking.expiresAt!).getTime() - Date.now()) / 1000),
-        prefill: { name: me.data?.name, email: me.data?.email },
+        prefill: {
+          name: me.data?.name,
+          email: me.data?.email,
+          // Demo help: in test mode the window opens on Card with the test card filled in.
+          // Razorpay only jumps to Card when the contact is filled too.
+          ...(isTestKey(checkout.keyId) && {
+            contact: TEST_CARD.contact,
+            method: "card" as const,
+            "card[number]": TEST_CARD.number.replaceAll(" ", ""),
+            "card[expiry]": testCardExpiry(),
+            "card[cvv]": TEST_CARD.cvv,
+          }),
+        },
         handler: () => setStage("confirming"),
       });
       popup.on("payment.failed", (response) => setError(response.error.description));
