@@ -48,6 +48,7 @@ function buildRows(hosts: { id: string; city: City }[], count: number, minSlots:
     const variant = Math.floor(round / ACTIVITIES.length) % 2;
     const { city } = host;
     const id = randomUUID();
+    const price = int(activity.price[0] * 2, activity.price[1] * 2) * 50;
     experiences.push({
       id,
       hostId: host.id,
@@ -58,7 +59,8 @@ function buildRows(hosts: { id: string; city: City }[], count: number, minSlots:
       planSteps: activity.steps(city),
       included: activity.included,
       meetingPoint: city.meet[activity.meet],
-      priceCents: int(activity.price[0] * 2, activity.price[1] * 2) * 50,
+      priceCents: price,
+      priceEurCents: price, // the samples are all in euros
       durationMinutes: pick(activity.minutes),
       createdAt: new Date(Date.now() - int(0, 180 * 24) * 60 * 60 * 1000),
     });

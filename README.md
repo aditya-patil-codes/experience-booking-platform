@@ -42,7 +42,7 @@ flowchart LR
 | Lock the row in a transaction | The simplest way to make "check seats, then book" safe when many people book at once |
 | Money stored as whole cents | `19.99 * 100` is `1998.9999999999998` in JavaScript, and money must be exact |
 | Grouped seat counts, never one query per item | The host dashboard runs 2 queries in total, however many experiences or dates there are |
-| Index on `(city, priceCents)` | Measured with `EXPLAIN ANALYZE` on 20,000 rows: about 5.8 ms down to about 0.16 ms ([query plans](docs)) |
+| Prices sorted in one currency | Every price is also stored in euro cents, so ₹160 sorts below €94.50. Indexed with the city: on 20,000 rows, "Berlin, cheapest first" went from about 1.5 ms to about 0.02 ms (`EXPLAIN ANALYZE`) |
 | Tests run against real Postgres, no mocks | Locks and transactions are the whole point, and a mock would pass even if they were broken |
 | Ownership checked on every request | Users only see and change their own data. Another person's booking returns 404, so its existence is not even confirmed |
 | One error shape with stable codes | The frontend reacts to codes like `NOT_ENOUGH_SEATS` and shows errors under the right form field |

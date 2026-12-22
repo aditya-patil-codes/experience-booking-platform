@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import type { Prisma } from "../../generated/prisma/client";
 import { seatsTakenBySlot } from "../services/bookings";
+import { toEurCents } from "../lib/currency";
 import { addGalleryImage, clearExperienceImage, removeGalleryImage, removeImage, setExperienceImage } from "../services/images";
 
 export const experiencesRouter = Router();
@@ -90,7 +91,7 @@ experiencesRouter.post(
   async (req, res) => {
     const data = req.body as z.infer<typeof createSchema>;
     const experience = await prisma.experience.create({
-      data: { ...data, hostId: req.user!.id },
+      data: { ...data, priceEurCents: toEurCents(data.priceCents, data.currency), hostId: req.user!.id },
     });
     res.status(201).json({ experience });
   }
@@ -106,7 +107,8 @@ experiencesRouter.get("/", async (req, res) => {
     ...(f.city && { city: f.city }),
     ...(f.maxDuration && { durationMinutes: { lte: f.maxDuration } }),
     ...((f.minPrice !== undefined || f.maxPrice !== undefined) && {
-      priceCents: {
+      // Price filters are in euro cents, so one filter works across currencies.
+      priceEurCents: {
         ...(f.minPrice !== undefined && { gte: f.minPrice }),
         ...(f.maxPrice !== undefined && { lte: f.maxPrice }),
       },
@@ -128,9 +130,9 @@ experiencesRouter.get("/", async (req, res) => {
 
   const orderBy: Prisma.ExperienceOrderByWithRelationInput[] =
     f.sort === "price_asc"
-      ? [{ priceCents: "asc" }, { id: "asc" }]
+      ? [{ priceEurCents: "asc" }, { id: "asc" }] // compare like with like, whatever the currency
       : f.sort === "price_desc"
-        ? [{ priceCents: "desc" }, { id: "asc" }]
+        ? [{ priceEurCents: "desc" }, { id: "asc" }]
         : [{ createdAt: "desc" }, { id: "asc" }];
 
   const [total, items] = await prisma.$transaction([
@@ -249,8 +251,15 @@ experiencesRouter.patch(
   validateBody(updateSchema),
   async (req, res) => {
     const id = idSchema.parse(req.params.id);
-    await getOwnedExperience(id, req.user!.id);
-    const experience = await prisma.experience.update({ where: { id }, data: req.body });
+    const current = await getOwnedExperience(id, req.user!.id);
+    const changes = req.body as z.infer<typeof updateSchema>;
+    // Keep the sorting price in step when the price or the currency changes.
+    const priceCents = changes.priceCents ?? current.priceCents;
+    const currency = changes.currency ?? currencySchema.parse(current.currency);
+    const experience = await prisma.experience.update({
+      where: { id },
+      data: { ...changes, priceEurCents: toEurCents(priceCents, currency) },
+    });
     res.json({ experience });
   }
 );

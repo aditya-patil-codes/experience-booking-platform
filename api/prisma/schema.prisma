@@ -53,6 +53,7 @@ model Experience {
   city            String
   priceCents      Int
   currency        String   @default("EUR")
+  priceEurCents   Int      @default(0) // the price in euro cents, only for sorting and price filters
   durationMinutes Int
   imageKey        String? // file name in the image storage, null until the host adds a photo
   galleryKeys     String[] @default([]) // up to 4 more photos
@@ -66,7 +67,7 @@ model Experience {
 
   @@index([city])
   @@index([hostId])
-  @@index([city, priceCents])
+  @@index([city, priceEurCents])
   @@index([createdAt])
 }
 

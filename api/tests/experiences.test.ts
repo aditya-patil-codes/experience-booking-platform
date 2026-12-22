@@ -142,6 +142,27 @@ describe("experiences", () => {
     }
   });
 
+  it("sorts and filters prices across currencies", async () => {
+    const host = await loginAgent("HOST", "priya@example.com");
+    // ₹160 is about €1.57, so it is the cheapest even though 16000 is the biggest number.
+    const rupees = await createExperience(host, { priceCents: 16000, currency: "INR" });
+    const euros = await createExperience(host, { priceCents: 9450, currency: "EUR" });
+    const pounds = await createExperience(host, { priceCents: 5000, currency: "GBP" });
+    for (const e of [rupees, euros, pounds]) await addSlot(host, e.id);
+
+    const ids = async (query: Record<string, string>) =>
+      (await request(app).get("/experiences").query(query)).body.items.map((e: { id: string }) => e.id);
+
+    expect(await ids({ sort: "price_desc" })).toEqual([euros.id, pounds.id, rupees.id]);
+    expect(await ids({ sort: "price_asc" })).toEqual([rupees.id, pounds.id, euros.id]);
+    expect(await ids({ maxPrice: "6000" })).toEqual(expect.arrayContaining([rupees.id, pounds.id]));
+    expect(await ids({ maxPrice: "6000" })).not.toContain(euros.id);
+
+    // A host changes the currency only: the order follows.
+    await host.patch(`/experiences/${rupees.id}`).send({ currency: "EUR" }).expect(200);
+    expect((await ids({ sort: "price_desc" }))[0]).toBe(rupees.id);
+  });
+
   it("finds every search word in any order, in the title, description or city", async () => {
     const host = await loginAgent("HOST", "priya@example.com");
     const walk = await createExperience(host, { title: "Old Town Food Walk", city: "Berlin" });
