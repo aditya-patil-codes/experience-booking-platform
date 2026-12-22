@@ -1,13 +1,12 @@
 # Deploying Wonderly for free
 
-Four free services, no paid plan anywhere:
+Three free services, no paid plan and no card anywhere:
 
 | Part | Service | Free limits that matter |
 | :--- | :--- | :--- |
 | Website (`web/`) | Vercel, Hobby plan | For non commercial projects |
 | API (`api/`) | Render, free web service | Sleeps after 15 minutes without visitors and needs up to a minute to wake up |
-| Database | Neon, free plan | 1 GB, sleeps when idle, does not expire |
-| Uploaded photos | Cloudflare R2 | 10 GB |
+| Database, including uploaded photos | Neon, free plan | 1 GB, sleeps when idle, does not expire |
 
 The site shows "Waking up the demo server" while the API wakes up, so a slow first visit does not look broken.
 
@@ -26,13 +25,7 @@ DATABASE_URL="your Neon connection string" npm run seed
 
 The variable on the command line wins over `api/.env`, so this does not touch your local database.
 
-## 2. Photo storage on Cloudflare R2
-
-1. Sign up at cloudflare.com, open R2 and create a bucket called `wonderly-photos`.
-2. Under "Manage R2 API tokens", create a token with Object Read and Write on that bucket only.
-3. Write down the Access Key ID, the Secret Access Key and the endpoint, which looks like `https://<account id>.r2.cloudflarestorage.com`.
-
-## 3. API on Render
+## 2. API on Render
 
 1. Sign up at render.com with GitHub.
 2. Click New, then Blueprint, and choose this repository. Render reads `render.yaml` and creates the free `wonderly-api` service.
@@ -43,13 +36,10 @@ The variable on the command line wins over `api/.env`, so this does not touch yo
 | `DATABASE_URL` | The Neon connection string |
 | `JWT_SECRET` | A new random text. Run `openssl rand -base64 48` and paste the result |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | The same test values as in your `api/.env` |
-| `S3_BUCKET` | `wonderly-photos` |
-| `S3_ENDPOINT` | The R2 endpoint |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The R2 token |
 
 4. Wait for the deploy, then open `https://<your service>.onrender.com/health`. It should say `{"status":"ok","db":"up"}`.
 
-## 4. Website on Vercel
+## 3. Website on Vercel
 
 1. Sign up at vercel.com with GitHub and import this repository.
 2. Set the Root Directory to `web`. Vercel finds Next.js by itself.
@@ -64,18 +54,20 @@ The variable on the command line wins over `api/.env`, so this does not touch yo
 
 The website sends every `/api` request on to Render, so the browser only ever talks to one site and the login cookie works without extra setup.
 
-## 5. Razorpay webhook
+## 4. Razorpay webhook
 
 In the Razorpay dashboard (Test Mode), under Webhooks, change the URL to `https://<your service>.onrender.com/webhooks/payments`. Keep the same secret and the `order.paid` event. Remove the old ngrok webhook.
 
-## 6. Check that everything works
+## 5. Check that everything works
 
 1. Open the site. The first visit may show the wake up message.
 2. Register a customer account, book a seat and pay with the test card `4100 2800 0000 1007`.
 3. The booking turns Paid within a few seconds.
-4. Log in as a host, upload a photo, then restart the Render service. The photo must still be there.
+4. Log in as a host and upload a photo, then restart the Render service. The photo must still be there.
 
 ## Good to know
+
+* Uploaded photos are stored in the database (`IMAGE_STORAGE=database` in `render.yaml`), so no card or file service is needed. Neon's free 1 GB holds a few thousand photos. For more, set `IMAGE_STORAGE=s3` with an S3 or Cloudflare R2 bucket and the `S3_` variables from `api/src/config.ts`.
 
 * Every push to `main` deploys again on both Render and Vercel.
 * Anyone can log in with the sample accounts in the README and change the sample listings. Run the seed again to reset them.

@@ -6,7 +6,7 @@ export type Agent = ReturnType<typeof request.agent>;
 
 export async function resetDb() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "LedgerEntry","Payment","Booking","Slot","Experience","User" RESTART IDENTITY CASCADE'
+    'TRUNCATE TABLE "StoredImage","LedgerEntry","Payment","Booking","Slot","Experience","User" RESTART IDENTITY CASCADE'
   );
 }
 

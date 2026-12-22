@@ -9,9 +9,10 @@ const schema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    UPLOAD_DIR: z.string().min(1).default("uploads"), // folder for uploaded photos, without S3
-    // With a bucket, photos go to S3 or Cloudflare R2 instead of the disk. Free hosts wipe their
-    // disk on every restart, so production needs this.
+    // Where uploaded photos go. Free hosts wipe their disk on every restart, so production uses
+    // "database" (no extra service) or "s3" (Amazon S3 or Cloudflare R2, better for many photos).
+    IMAGE_STORAGE: z.enum(["local", "database", "s3"]).default("local"),
+    UPLOAD_DIR: z.string().min(1).default("uploads"), // folder for "local"
     S3_BUCKET: z.string().min(1).optional(),
     S3_ENDPOINT: z.url().optional(), // only for R2 and other S3 compatible services
     S3_REGION: z.string().min(1).default("auto"),
@@ -32,8 +33,9 @@ const schema = z
         "RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are required outside tests",
     },
   )
-  .refine((e) => !e.S3_BUCKET || Boolean(e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY), {
-    message: "S3_BUCKET needs S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY",
-  });
+  .refine(
+    (e) => e.IMAGE_STORAGE !== "s3" || Boolean(e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY),
+    { message: "IMAGE_STORAGE=s3 needs S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY" },
+  );
 
 export const env = schema.parse(process.env);

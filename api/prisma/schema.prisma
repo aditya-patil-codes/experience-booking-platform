@@ -82,6 +82,13 @@ model Bookmark {
   @@index([experienceId])
 }
 
+// Uploaded photos, for hosting without a separate file service. See src/storage/database.ts.
+model StoredImage {
+  key       String   @id // the file name, like "<uuid>.webp"
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
 model Slot {
   id           String     @id @default(uuid())
   experienceId String
