@@ -56,6 +56,6 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
-      # The same production build Vercel runs, so a build that would fail there fails here first.
+      # The same production build Vercel runs. It also typechecks, after Next.js has generated its
+      # own type files (they are not in git), so a separate tsc step would fail on a clean machine.
       - run: npm run build
