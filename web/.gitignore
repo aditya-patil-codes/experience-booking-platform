@@ -40,3 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .taste-skill/
+
+# Playwright results
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

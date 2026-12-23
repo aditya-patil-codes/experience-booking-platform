@@ -33,6 +33,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Design drafts from the taste skill, not app code.
     ".taste-skill/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

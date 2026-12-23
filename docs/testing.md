@@ -37,3 +37,30 @@ npm test
 | `webhooks.test.ts` | Forged signatures are rejected, a duplicate webhook counts once, and late payments are kept or recorded as a refund owed |
 | `reconcile.test.ts` | A lost webhook is fixed, a webhook arriving after that does nothing, abandoned orders are given up on, and one failed lookup does not stop the rest |
 | `ledger.test.ts` | Every payment is split into host share and platform fee, and unbalanced entries are refused |
+
+## Browser tests with Playwright
+
+Five end to end tests in `web/e2e/` open a real browser and click through the website, the API and a database, like a visitor would.
+
+| File | What it proves |
+| :--- | :--- |
+| `search.spec.ts` | A typo like "kayk berln" suggests "Kayak Berlin", filters work and an experience opens |
+| `booking.spec.ts` | A new customer registers, comes back to the experience, holds a seat, pays and sees "You are going" |
+| `bookmarks.spec.ts` | The heart saves an experience, the Saved page shows it, and removing it empties the page |
+| `host.spec.ts` | A host creates an experience with a photo, adds a date in the experience's own time zone and sees the public page |
+| `last-seat.spec.ts` | Two customers click Hold on the last seat at the same moment in two browsers, and exactly one gets it |
+
+The payment window belongs to Razorpay and cannot run in a test, so the tests put a small stand in on the page. The booking is still confirmed the real way: the test sends the API a signed `order.paid` webhook.
+
+**Run them locally** (Docker running, from `web/`):
+
+```bash
+docker compose exec db createdb -U app experiences_e2e   # once
+npx playwright install chromium                           # once
+npm run test:e2e
+```
+
+They use their own database `experiences_e2e` and ports 4100 and 3200, so your development data and servers are not touched. Playwright loads the sample data, builds the website and starts both servers by itself. A failed test leaves a screenshot and a recording in `web/test-results/`; open a recording with `npx playwright show-trace <file>`.
+
+In CI they run as the `e2e` job, next to `api` and `web`, and Render and Vercel only deploy when all three pass.
+

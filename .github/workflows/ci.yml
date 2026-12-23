@@ -59,3 +59,50 @@ jobs:
       # The same production build Vercel runs. It also typechecks, after Next.js has generated its
       # own type files (they are not in git), so a separate tsc step would fail on a clean machine.
       - run: npm run build
+
+  # A real browser clicks through the website, the API and a fresh database.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: experiences_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d experiences_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://app:app@localhost:5432/experiences_e2e?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+      - run: npm ci
+        working-directory: api
+      - run: npx prisma generate
+        working-directory: api
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      # Playwright loads the sample data, starts the API and a production build of the website.
+      - run: npm run test:e2e
+        working-directory: web
+      # On failure, the report with a recording of every failed test can be downloaded from the run.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7

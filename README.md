@@ -57,7 +57,7 @@ flowchart LR
 
 ## Testing
 
-74 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks, photo uploads and ledger balance. CI runs lint, typecheck and all tests on every push.
+76 API tests with Vitest and Supertest against a separate Postgres test database. They cover auth, roles and ownership, search, holds and expiry, concurrency, forged and duplicate webhooks, late payments, lost webhooks, bookmarks, photo uploads and ledger balance. 5 Playwright browser tests click through the real site: search, booking and paying, bookmarks, hosting, and two people racing for the last seat. CI runs everything on every push, and the site only deploys when it all passes.
 
 ## Run it locally
 
